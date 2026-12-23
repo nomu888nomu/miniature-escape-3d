@@ -392,6 +392,6 @@ use('fed','feed','meal','plate','小皿にえさを入れ、魚の向きを確�
 locker('pump','directions','arrow','3021','えさを食べに来た魚の向きは左・上・下・右。|The feeding fish face left, up, down, right.',['fed'],'slide','引き出しのフィルムを取る。|Take the slide from the pump drawer.',at)
 use('slideIn','beam','slide','slideSlot','映写機の上にフィルムを差し込む。|Fit the slide into the slot on top of the projector.')
 press('shining','beam','play','映写機の赤いボタンを押し、右の丸窓を見る。|Press the red button and inspect the porthole.',['lensIn','slideIn'])
-locker('cradle','dialLock','dial','532','丸窓と同じく10時・6時・4時に合わせる。|Point the hands to ten, six and four o’clock as seen on the screen.',['shining'],'lastKey','引き出しの銀色の鍵を取る。|Take the silver key from the drawer.',dt)
-step('escape','homeDoor','go','銀色の鍵で最後の扉を開く。|Unlock the last door with the silver key.',{tool:'lastKey',fx:'key'})
+locker('cradle','dialLock','dial','532','丸窓と同じく10時・6時・4時に合わせる。|Point the hands to ten, six and four o’clock as seen on the screen.',['shining'],'lastKey','引き出しの月の鍵を取る。|Take the moon key from the drawer.',dt)
+step('escape','homeDoor','go','月の鍵で最後の扉を開く。|Unlock the last door with the moon key.',{tool:'lastKey',fx:'key'})
 }

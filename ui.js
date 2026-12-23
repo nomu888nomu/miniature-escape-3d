@@ -69,8 +69,9 @@ function showFinish(){
  btn(nav,'primary','ステージ一覧|Stage list',list,svg('grid')+tr('ステージ一覧|Stage list')+svg('next'))
  update()}
 function popup(label,txt=''){
+ dialog.className=''
  if(!dialog.open)dialog.showModal()
- dialog.replaceChildren();dialog.scrollTop=0
+ dialog.replaceChildren();dialog.scrollTop=0;dialog.setAttribute('aria-label',tr(label))
  tag(dialog,'h2','',tr(label))
  round(dialog,'cross','閉じる|Close',()=>dialog.close())
  if(txt)tag(dialog,'p','',tr(txt))
@@ -90,44 +91,15 @@ function settings(){
  btn(dialog,'again','遊び方|How to play',tutorial)
  if(mode==='play')btn(dialog,'again','最初から|Restart',()=>restartConfirm(stage))}
 function tutorial(){
- popup('遊び方|How to play','家具をタップして近づき、装置や手掛かりをもう一度タップして正面から調べます。<br><br>道具は下の欄で選び、使う場所をタップ。選んだ道具をもう一度押すと、裏面も見られます。合成するときは別の道具を下で選び、大きな模型をタップします。<br><br>「戻る」で前の視点や部屋へ。長押しすると最初の部屋へ戻ります。進行はこのブラウザに自動保存されます。|Tap furniture to move closer. Tap a control or clue again for a straight-on view.<br><br>Select an item, then tap where it belongs. Tap the selected item again to inspect and flip it. To combine items, select a second item below and tap the large model.<br><br>Tap Back to return one step, or hold it to return to the first room. Progress saves automatically in this browser.')
+ popup('遊び方|How to play','家具をタップして近づき、装置や手掛かりをもう一度タップして正面から調べます。<br><br>道具は持ち物欄で選び、使う場所をタップ。選んだ道具をもう一度押すと、裏面も見られます。持ち物が増えたら両端のボタンでページを切り替えます。合成するときは下で別の道具を選び、大きな模型をタップします。<br><br>「戻る」で前の視点や部屋へ。長押しすると最初の部屋へ戻ります。進行はこのブラウザに自動保存されます。|Tap furniture to move closer. Tap a control or clue again for a straight-on view.<br><br>Select an item, then tap where it belongs. Tap the selected item again to inspect and flip it. Use the arrows at either end to change pages. To combine items, select a second item below and tap the large model.<br><br>Tap Back to return one step, or hold it to return to the first room. Progress saves automatically in this browser.')
  action('閉じる|Close')}
-function hints(){
- let r=steps.find(r=>!f[r.id]&&r.need.every(k=>f[k])&&(!r.tool||inventory().includes(r.tool))&&(!r.pair||r.pair.every(k=>inventory().includes(k))))||steps.find(r=>!f[r.id])
- if(!r){popup('ヒント|Hints','出口の扉をタップします。|Tap the exit door.');return}
- let place=S[r.at],where=tr(roomNames[place.i])+'　/　'+tr(place.name)
- popup('ヒント|Hints')
- btn(dialog,'option','場所を見る|Show location',()=>{popup('調べる場所|Where to look',where);action('閉じる|Close')})
- btn(dialog,'option','答えを見る|Show solution',()=>{popup('答え|Solution',where+'<br><br>'+tr(r.hint));action('閉じる|Close')})}
-
-function tray(el,picked,cb){
- let x=el.scrollLeft,y=el.scrollTop;el.replaceChildren()
- let inv=inventory()
- for(let i of inv){
-  let b=tag(el,'button','slot'+(picked===i?' chosen':''),'<img draggable="false" alt="" src="'+icon(i)+'">')
-  b.setAttribute('aria-label',tr(items[i].name));b.dataset.item=i;b.onclick=()=>{if(!busy)cb(i)}}
- for(let j=inv.length;j<5;j++)tag(el,'div','slot blank')
- el.scrollLeft=x;el.scrollTop=y
- el.querySelector('.chosen')?.scrollIntoView({block:'nearest',inline:'nearest'})}
-function choose(k){if(k===sel)return inspect(k)
- sel=k;save();note(612);tray(footer,sel,choose)}
-function inspect(k){
- preview=k;spin=0;other=''
- popup(items[k].name)
- let row=tag(dialog,'div','examine')
- round(row,'back','左に裏返す|Flip left',()=>{spin-=pi;renderTool()})
- tag(row,'div','model').append(mr.domElement)
- round(row,'next','右に裏返す|Flip right',()=>{spin+=pi;renderTool()})
- let rack=tag(dialog,'div','rack')
- function pair(i){other=i===k?'':i;tray(rack,other||k,pair);note(639)}
- pair(k);renderTool()
- btn(dialog,'again','閉じる|Close',()=>dialog.close(),svg('down')+tr('閉じる|Close'))}
 dialog.onclose=()=>{if(!dialog.open)preview=other=''}
 dialog.oncancel=e=>{if(busy)e.preventDefault()}
 function showGameUI(){
  header.replaceChildren()
  round(header,'grid','一覧へ|Stages',list)
- tag(header,'div','title','<small>0'+stage+'　'+tr(titles[stage])+'</small><h3>'+tr(roomNames[roomIndex])+'</h3>')
+ const title=tag(header,'div','title','<small>0'+stage+'　'+tr(titles[stage])+'</small>')
+ addLocation(title,roomIndex,view)
  round(header,'help','ヒント|Hints',hints);round(header,'gear','設定|Settings',settings)
  nav.replaceChildren()
  let b=btn(nav,'soft','戻る|Back',goBack,svg('down')+tr('戻る|Back'))
@@ -135,4 +107,4 @@ function showGameUI(){
  let timer=null
  b.onpointerdown=()=>{timer=setTimeout(()=>{if(busy||dialog.open)return;roomIndex=0;look();note(369)},615)}
  b.onpointerup=b.onpointercancel=b.onpointerleave=()=>clearTimeout(timer)
- tray(footer,sel,choose)}
+ renderBag()}

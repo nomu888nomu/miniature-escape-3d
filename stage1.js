@@ -297,7 +297,7 @@ for(let h of [4.213,4.846])C(oven,0x58453e,0,h,-.249,.547,.143)
 for(let i=-4;i<=4;i++){let t=i*pi/12
  B(oven,i%2?0xfcda99:0xf9bf81,1.157*Math.sin(t),2.231+.89*Math.cos(t),.811,.32,.276,.206).rotation.z=-t}
 let hearth=part(oven,'hearth',0,.729,.259)
-hitbox(hearth,0,0,.222,1.864,.904,.934)
+hitbox(hearth,0,0,.222,1.864,.904,.336)
 let logs=G(hearth,0,-.195,.114);logs.scale.setScalar(1.512);firewood(logs);show(logs,()=>f.woodIn)
 let flames=G(hearth,0,0,.398);show(flames,()=>f.lit)
 for(let i=-3;i<=3;i++){let h=.656+.291*Math.sin(i*4)
@@ -325,7 +325,7 @@ let linen=part(stool,'linen',0,.952,0)
 B(linen,cream,0,0,0,1.317,.081,1.263,.038)
 for(let j=-2;j<=2;j++)B(linen,tea,j*.274,.042,0,.032,.011,1.223)
 togglePart(linen,'position','z',0,-1.211)
-for(let [id,y,size,tilt] of [['showcase',2.016,5.139,.627],['cash',1.671,4.456,.712],['ice',1.892,5.152,.674],['mixer',1.874,4.83,.561],['mill',2.063,5.184,.692],['sink',1.463,4.468,.68]]){
+for(let [id,y,size,tilt] of [['showcase',2.016,5.139,.627],['cash',1.671,4.456,.712],['ice',1.892,5.152,.674],['mixer',2.01,5.124,.561],['mill',2.063,5.184,.692],['sink',1.463,4.468,.68]]){
  Object.assign(S[id],{y,size,tilt})}
 
 function pick(id,at,place,hint,need=[],open){step(id,at,'pick',hint,{place,need,open})}

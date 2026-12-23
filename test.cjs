@@ -25,6 +25,7 @@ await button('ステージ選択')
 await p.waitForFunction(()=>[...document.images].every(t=>t.complete&&t.naturalWidth>0))
 await button('焼きたてパンの店')
 await canvasTap('glass')
+assert.equal(await p.locator('.location').textContent(),'パンの売場>ひさしの窓')
 await canvasTap('jug')
 await button('右に裏返す')
 assert(await p.evaluate(()=>spin===pi&&preview==='jug'))
@@ -34,7 +35,7 @@ await button('戻る')
 await canvasTap('cash');await canvasTap('colorLock')
 await canvasTap('colorLock#0')
 assert(await p.evaluate(()=>f.$codes.colorLock[0]===1))
-await button('ヒント');await button('答えを見る');await button('閉じる')
+await button('ヒント');await button('答えを見る');await p.locator('canvas.hint-picture').waitFor();await button('閉じる')
 await button('設定');await button('言語　日本語');await button('Close')
 await button('Stages');await button('Music at Dusk')
 await button('Stages')
@@ -66,6 +67,76 @@ console.log('Touch, flip, hints, switch language and stage, resume, input, drawe
 
 }
 
+async function checkGuide(p) {
+ await p.evaluate(()=>{ledger.lang=0;loadStage(1,false)})
+ const tapPart=async id=>{
+  const point=await p.evaluate(id=>{
+   draw()
+   const bounds=cv.getBoundingClientRect()
+   const pt=new T.Box3().setFromObject(P[id]).getCenter(new T.Vector3()).project(cam)
+   for(let n=0;n<540;n++){
+    const r=Math.sqrt(n)*.016, x=pt.x+r*Math.cos(n*2.4),y=pt.y+r*Math.sin(n*2.4)
+    if(Math.abs(x)>.99||Math.abs(y)>.99)continue
+    if(rayPick(x,y)?.ids.includes(id))return [bounds.left+(1+x)*bounds.width/2,bounds.top+(1-y)*bounds.height/2]
+   }
+   throw Error('Cannot reach '+id)
+  },id)
+  await p.touchscreen.tap(...point)
+  await p.waitForFunction(()=>!raf&&!busy)
+ }
+ const speech=()=>p.locator('footer .bubble').textContent()
+ await p.evaluate(()=>{
+  roomIndex=1
+  for(const id of ['jug','cloth','scoop','butterPat','yeast','paddle','pot','woodBundle','spark','flour']) f[id]=true
+  look('mixer')
+ })
+ await p.locator('footer [data-item="butterPat"]').tap()
+ await tapPart('bowl')
+ assert.match(await speech(),/小麦粉/)
+ assert(await p.evaluate(()=>!f.addButter&&sel==='butterPat'))
+ await p.evaluate(()=>{f.addFlour=true;sync()})
+ await tapPart('bowl')
+ assert.match(await speech(),/イースト液/)
+ await p.evaluate(()=>{f.addLiquid=true;sync()})
+ await tapPart('bowl')
+ assert(await p.evaluate(()=>f.addButter&&!sel))
+ await p.locator('footer .next').tap()
+ assert.equal(await p.locator('footer .inv').getAttribute('data-page'),'1')
+ await p.locator('footer .prev').tap()
+ await p.locator('footer [data-item="scoop"]').tap()
+ await p.locator('footer [data-item="scoop"]').tap()
+ await p.locator('dialog .next').tap()
+ await p.locator('dialog [data-item="pot"]').tap()
+ await p.locator('dialog canvas').tap()
+ await p.waitForFunction(()=>!busy&&preview==='jam')
+ await p.locator('dialog .round[aria-label="閉じる"]').tap()
+ await p.evaluate(()=>{loadStage(2,false);roomIndex=1;look('sew')})
+ await tapPart('motor')
+ assert.match(await speech(),/針/)
+ await p.evaluate(()=>{f.installed=f.reelIn=true;sync()})
+ await tapPart('motor')
+ assert.match(await speech(),/はずみ車/)
+ await p.evaluate(()=>{f.fixedWheel=true;sync()})
+ await tapPart('motor')
+ assert.match(await speech(),/布/)
+ await p.evaluate(()=>{
+  loadStage(1,false)
+  for(const r of steps){f[r.id]=true;if(r.id==='yeast')break}
+  if(nextHint()?.id!=='bakeRoom')throw Error('Premature combination')
+  for(const r of steps){f[r.id]=true;if(r.id==='addFlour')break}
+  f.culture=false
+  if(nextHint()?.id!=='culture')throw Error('Missing yeast combination')
+  look()
+ })
+ await p.getByRole('button',{name:'ヒント',exact:true}).tap()
+ await p.getByRole('button',{name:'ヒントを見る',exact:true}).tap()
+ assert.equal(await p.locator('.hint-place').textContent(),'アイテムの合成')
+ await p.locator('.hint-actions .again').tap()
+ assert.match(await p.locator('dialog .bubble').textContent(),/イースト/)
+ await p.locator('.hint-actions .play').tap()
+ console.log('Mixer, sewing machine, inventory pages, combination hints OK')
+}
+
 // Check the real 3D ray targets. --quick omits redraws and waiting for effects.
 async function main() {
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -76,6 +147,7 @@ async function main() {
   p.on('response',r=>{if(!r.ok() && r.status()!==304)errors.push([r.status(),r.url()])})
   await p.goto(url)
   await checkTouch(p)
+  await checkGuide(p)
   await p.setViewportSize({width:390,height:844})
   for (let k=1;k<=5;k++) {
    for (const done of [false,true]) {
@@ -169,13 +241,23 @@ async function main() {
  try{
   loadStage(k,false)
   const path=steps.slice()
-  for(let r of path){
+  for(let expected of path){
+   const r=reverse?nextHint():expected
+   if(!r)err('no further hint before exit')
    trail.push(r.id)
    if(!r.hint.includes('|'))info.push(['language',r.id])
    if(r.type==='mix'){
     let [a,b]=reverse?[...r.pair].reverse():r.pair
     if(!inventory().includes(a)||!inventory().includes(b))err('ingredients')
     choose(a);if(!preview)choose(a)
+    let pageDelta=itemPage(b)-itemPage(a)
+    while(pageDelta!==0){
+     const dir=Math.sign(pageDelta)
+     const page=dialog.querySelector(dir===1?'.next':'.prev')
+     if(!page||page.disabled)err('no inventory page')
+     page.click()
+     pageDelta-=dir
+    }
     dialog.querySelector('[data-item="'+b+'"]').click()
     await combine()
    }else{

@@ -14,15 +14,15 @@
 
 ## 遊び方
 
-- 家具をタップして近づきます。手掛かりや入力装置はもう一度タップすると正面から見られます。
-- 持ち物を選んで使う場所をタップします。選択中の持ち物を再タップすると拡大し、左右のボタンで裏返せます。合成は拡大中に別の持ち物を選び、大きな模型をタップします。
+- 家具をタップすると近づき、上部の現在地に家具の名前が加わります。手掛かりや入力装置はもう一度タップすると正面から見られます。
+- 持ち物を選んで使う場所をタップします。選択中の持ち物を再タップすると拡大し、左右のボタンで裏返せます。持ち物欄は両端のボタンで5個ずつ切り替えます。合成は拡大中に別の持ち物を選び、大きな模型をタップします。
 - 「戻る」で一歩下がります。部屋の全景からは前の部屋に戻り、長押しすると最初の部屋へ戻ります。
-- 困ったときは電球ボタンから、調べる場所か答えを選べます。歯車ボタンで言語、音楽、効果音を設定できます。
+- 材料の順番が違うときなどは、エルフが理由を教えてくれます。電球ボタンから、画像付きのヒントか答えを選べます。歯車ボタンで言語、音楽、効果音を設定できます。
 - 途中経過とクリア記録はブラウザに自動保存します。端末やブラウザを変えたり、サイトデータを削除したりすると引き継げません。
 
 ## Play
 
-Choose **English** on the title screen. Tap furniture to move closer and tap again to inspect a clue or use a control. Select an item to use it, or tap it again to examine it. To combine two items, select the second one while examining the first and tap the large model. Use **Back** to return one step and hold it to return to the first room. Each stage saves separately in your browser.
+Choose **English** on the title screen. Tap furniture to move closer and tap again to inspect a clue or use a control. Select an item to use it, or tap it again to examine it. Use the buttons at either end of your inventory to change pages. To combine two items, select the second one while examining the first and tap the large model. Use **Back** to return one step and hold it to return to the first room. The elf will tell you when a step is missing. Use the light bulb for illustrated hints or solutions. Each stage saves separately in your browser.
 
 ## ローカルで遊ぶ・テストする
 
@@ -30,6 +30,6 @@ WebGL が使用できるブラウザで `index.html` を開きます。ゲーム
 
 単一ファイル版は Node.js で `node build.cjs` を実行すると `little-rooms.html` に書き出せます。公開サイトとローカル版のセーブデータは別です。
 
-開発用の動作確認には Chrome と Playwright が必要です。`node test.cjs` でタッチ操作、再開、全景での家具の間隔、全ステージのクリアと合成順を検査します。`--quick` を付けると攻略テストの演出待ちと再描画を省略します。
+開発用の動作確認には Chrome と Playwright が必要です。`node test.cjs` でタッチ操作、再開、全景での家具の間隔、ページ送り、エルフのコメント、各ステージの通常ルートとヒント順でのクリアを検査します。`--quick` を付けると攻略テストの演出待ちと再描画を省略します。
 
 3D rendering uses [Three.js](https://threejs.org/). See [Three-LICENSE.txt](Three-LICENSE.txt).

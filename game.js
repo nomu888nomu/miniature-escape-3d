@@ -19,7 +19,7 @@ function resetScene(){
  roomIndex=0;view=zoom=sel=preview=other=opened='';hand.visible=false;busy=false
  world.rotation.set(0,0,0);world.updateMatrixWorld(true)}
 function loadStage(k,resume=true){
- resetScene();stage=k
+ resetScene();stage=k;elfLine=""
  const saved=resume&&ledger.saves[k]
  if(saved){f=saved.f;roomIndex=saved.roomIndex;sel=saved.sel||''}
  f.$codes??={}
@@ -30,7 +30,7 @@ function loadStage(k,resume=true){
  }
  for(let [id,l] of Object.entries(locks))f.$codes[id]??=l.list.map(()=>0)
  if(!rooms[roomIndex])roomIndex=0
- screenMode('play');music(k);sync()}
+ bagPage=itemPage(sel);screenMode('play');music(k);sync()}
 function save(){
  if(mode!=='play'||!stage)return
  ledger.saves[stage]={roomIndex,sel,f,time:Date.now()};persist()}
@@ -47,7 +47,7 @@ function sync(){
  showGameUI();save();update()}
 function look(id='',z=''){
  if(view!==id)temp={}
- view=id;zoom=z;sync()}
+ view=id;zoom=z;elfLine="";sync()}
 function goBack(){
  if(busy||mode!=='play'||dialog.open)return
  if(!view&&roomIndex>0)roomIndex--
@@ -101,12 +101,12 @@ function clearStage(){
  let k=stage;ledger.won[k]=true;delete ledger.saves[k];persist()
  resetScene();screenMode('end');buildArt(k);showFinish();note(1046,.44);update()}
 function gain(id){
- sel=id;sync();inspect(id);note(831,.23)}
+ sel=id;bagPage=itemPage(id);elfLine='手に入ったね。|We got it.';sync();inspect(id,true);note(831,.23)}
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 async function combine(){
  if(!preview||!other||busy)return
  let r=steps.find(a=>a.type==='mix'&&!f[a.id]&&ready(a)&&a.pair.includes(preview)&&a.pair.includes(other))
- if(!r)return deny()
+ if(!r){sayIn(dialog,'このふたつは、うまく合わないみたい。|These two don’t seem to fit together.');return deny()}
  busy=true
  const a=tools[preview],add=tools[other].clone()
  add.visible=true;add.scale.setScalar(.54);add.rotation.y=.24
@@ -153,6 +153,7 @@ async function achieve(r,target){
  if(r.type==='lock'){
   sync();note(830,.27);await wait(500);look(view);await wait(159)}
  if(r.drawer)temp[r.drawer]=true
+ elfLine=r.type==='lock'?'開いたね！|It opened!':'うまくいったね。|That worked.'
  if(r.type==='pick'){busy=false;gain(r.id);return}
  sync()
  if(r.type==='lock'||r.drawer){note(987,.212);await wait(115)}
@@ -178,7 +179,9 @@ function rayPick(x,y){
  }
  return null}
 function hit(h){
- if(!h||busy||dialog.open||mode!=='play')return
+ if(busy||dialog.open||mode!=='play')return
+ speak('')
+ if(!h)return
  let {at,ids,pad,pick,clue:detailId,index,flip}=h,d=doors[at]
  if(!view){
   if(d&&f[d.step.id])return pass(d.step)
@@ -200,12 +203,14 @@ function hit(h){
  let direct=active.filter(r=>r.target&&ids.includes(r.target))
  let r=direct.find(r=>r.tool&&r.tool===sel)||direct.find(r=>!r.tool)
  if(r)return achieve(r,P[r.target])
+ const reason=orderComment(h)
+ if(reason){speak(reason);return deny()}
  if(flip&&(!motions[flip].requires||f[motions[flip].requires])){
   temp[flip]=!temp[flip];note(temp[flip]?456:361,.079);sync();return}
  if(detailId)return look(at,detailId)
  r=active.find(r=>!r.target&&sel&&r.tool===sel)||active.find(r=>!r.target&&!r.tool)
  if(r)return achieve(r,{getWorldPosition:v=>S[at].p.localToWorld(v.set(0,S[at].y,0))})
- if(direct.length||flip||sel)deny()}
+ if(direct.length||flip||sel){if(sel)speak('ここには合わないみたい。|It doesn’t seem to fit here.');deny()}}
 let touch=null
 cv.onpointerdown=e=>{
  if(busy||mode!=='play'||!e.isPrimary)return
@@ -219,7 +224,7 @@ cv.onpointerup=e=>{
  const point=(a,b)=>rayPick(2*(e.clientX-rect.left+a)/rect.width-1,1-2*(e.clientY-rect.top+b)/rect.height)
  let h=point(0,0)
  if(!zoom&&view){
-  const important=q=>q&&(q.pick||q.pad||q.clue||q.flip||q.ids.includes(doors[view]?.lock.name)||steps.some(r=>r.target&&q.ids.includes(r.target)&&!f[r.id]&&ready(r)))
+  const important=q=>q&&(q.pick||q.pad||q.clue||q.flip||orderComment(q)||q.ids.includes(doors[view]?.lock.name)||steps.some(r=>r.target&&q.ids.includes(r.target)&&!f[r.id]&&ready(r)))
   if(!important(h))outer:for(let dist of [5,10,15])for(let j=0;j<8;j++){
    let q=point(dist*Math.cos(j*pi/4),dist*Math.sin(j*pi/4))
    if(important(q)){h=q;break outer}}
