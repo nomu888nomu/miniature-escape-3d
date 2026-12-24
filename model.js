@@ -162,21 +162,20 @@ function door(i,id,x,left,color){
  B(leaf,color,j*.444,y,.101,.81,1.351,.093,.044)}
  const crown=G(leaf,0,2.89,.182)
  D(crown,0x1e5961,0,0,0,.677,.078);ring(crown,brass,0,0,.064,.645,.044)
- if(i===0){
-  B(crown,linen,0,0,.081,.901,.573,.044)
-  solid(crown,sand,[[-.445,.275],[0,-.089],[.445,.275]],0,0,.107,.023)
-  D(crown,berry,0,-.057,.142,.088,.04)
- }else if(i===1){
-  for(const d of [-1,1])ring(crown,brass,d*.21,.14,.116,.204,.048)
-  B(crown,brass,0,-.17,.141,.1,.491,.062);B(crown,g,.072,-.363,.16,.206,.073,.062)
+ if(!i){
+  D(crown,linen,0,0,.083,.495,.061)
+  for(let j=0;j<12;j++){const t=G(crown);t.rotation.z=pi*j/6;B(t,wal,0,.413,.125,.025,.074,.03)}
+  for(const j of [-1,1]){const t=G(crown);t.rotation.z=j*1.03;B(t,wal,0,.153,.142,.048,.305,.036)}
+  D(crown,g,0,0,.169,.058,.034)
  }else{
-  for(let j=-1;j<=1;j++)A(crown,linen,.242*j,-.11,.088,.219,j?.16:.277,.081)
-  D(crown,lemon,.172,.216,.052,.207,.042)
+  polygon(crown,brass,0,0,.081,.525,8,.456);D(crown,ink,0,0,.149,.211,.035);D(crown,lemon,0,0,.17,.142,.038)
  }
  for(let j=-2;j<=2;j++)B(leaf,linen,j*.293,1,.162,.018,1.316,.03)
  let lock=part(leaf,id+'Lock',.72,1.928,.211)
  B(lock,g,0,0,0,.314,.622,.083,.039);A(lock,wal,0,.14,.094,.117)
- let hole=G(lock);{D(hole,coal,0,-.072,.056,.068,.04);B(hole,coal,0,-.146,.058,.07,.136,.034)}
+ const hole=G(lock,0,-.087,.079)
+ D(hole,coal,0,0,-.016,.068,.032);B(hole,coal,0,-.072,-.017,.079,.14,.034)
+ ring(hole,wal,0,0,0,.073,.009)
  hitbox(lock,0,0,.21,.713,.881)
  doors[id]={hinge,lock,i,hole};return p}
 function arrow(p,c,x,y,z,r,dir){
@@ -203,7 +202,7 @@ function keypad(at,id,parent,x,y,z,kind,answer,width,height,custom){
  let p=part(parent,id,x,y,z),per=kind==='grid'?3:answer.length,rows=answer.length/per,dx=(width-.186)/per,dy=(height-.197)/rows
  B(p,g,0,0,0,width,height,.117,.055);B(p,coal,0,0,.046,width-.074,height-.074,.093,.043)
  let factor=.463/width;p.scale.setScalar(factor)
- hitbox(p,0,0,.01,width+1.31,height+.561,.04)
+ hitbox(p,0,0,.01,width,height,.04)
  let list=[];p.userData.pad=id
  for(let j=0;j<answer.length;j++){
  let a=part(p,id+'#'+j,(j%per-(per-1)/2)*dx,((rows-1)/2-Math.floor(j/per))*dy,.148)
@@ -283,14 +282,6 @@ function step(id,at,type,hint,opt={}){
  keypad(at,id,...pad,kind,String(answer),kind==='grid'?1.54:2.14,kind==='grid'?1.54:.671,r)
  r.answer=String(answer);r.node=locks[id].p}
  if(type==='go'){let d=doors[at];if(d){d.step=r;d.hole.visible=!!r.tool&&r.fx==='key'
- if(r.fx==='ticket'){
-  B(d.lock,brass,-.14,-.135,.093,.74,.306,.117,.041);B(d.lock,ink,-.14,-.135,.163,.615,.074,.051)
- }else if(r.tool&&r.fx!=='turn'&&r.fx!=='key'){D(d.lock,coal,0,-.133,.072,.109,.046);ring(d.lock,brass,0,-.133,.093,.116,.017)}
- if(r.fx==='turn'){
- let bolt=G(d.lock,0,-.131,.12)
- B(bolt,steel,.175,0,-.042,.654,.17,.064)
- mesh(bolt,new T.CylinderGeometry(.122,.122,.104,6),wal,0,0,.025).rotation.x=pi/2
- show(bolt,()=>!f[id])}
  S[at].name=d.i===rooms.length-1?'出口の扉|Exit door':'奥の扉|Next door'}}
  return r}
 function fitToBase(a){

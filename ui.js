@@ -1,14 +1,14 @@
 'use strict'
-const storageKey='littleRooms.airmail.v1', dialog=$('dialog')
-const titles=['小さな部屋の脱出コレクション|Little Rooms','そよ風の郵便局|Breezy Post Office']
-const palettes=['#c0e0da','#f9dfbb']
+const storageKey='littleRooms.clockTower.v1', dialog=$('dialog')
+const titles=['小さな部屋の脱出コレクション|Little Rooms','星あかりの時計塔|Starlit Clock Tower']
+const palettes=['#c0e0da','#c4dcd7']
 let mode='home',ledger={lang:0,bgm:2,sfx:3,saves:{},won:{}},canSave=true
 try{
  const current=localStorage.getItem(storageKey)
  if(current)Object.assign(ledger,JSON.parse(current))
  else{
   // The new stage 01 has its own progress. Keep only the previous preferences.
-  const prior=JSON.parse(localStorage.getItem('littleRooms.v1')||'{}')
+  const prior=JSON.parse(localStorage.getItem('littleRooms.airmail.v1')||localStorage.getItem('littleRooms.v1')||'{}')
   for(const key of ['lang','bgm','sfx'])if(Number.isInteger(prior[key]))ledger[key]=prior[key]
  }
 }catch{canSave=false}
@@ -54,7 +54,7 @@ function home(){
 function language(){
  ledger.lang=ledger.lang?0:1;persist()
  if(mode==='home')home();else if(mode==='list')list();else{document.documentElement.lang=ledger.lang?'en':'ja';document.title=tr(titles[0]);sync()}}
-function thumbSrc(k){return 'post-office.webp'}
+function thumbSrc(k){return 'clock-tower.webp'}
 function list(){
  if(mode==='play')save()
  resetScene();stage=0;screenMode('list');music(0)
@@ -102,12 +102,19 @@ function settings(){
 function tutorial(){
  popup('遊び方|How to play','家具をタップして近づき、装置や手掛かりをもう一度タップして正面から調べます。<br><br>道具は持ち物欄で選び、使う場所をタップ。選んだ道具をもう一度押すと、裏面も見られます。拡大画面の「戻る」で選択を解除できます。持ち物が増えたら両端のボタンでページを切り替えます。合成は、下で別の道具を選んで大きな模型をタップ。取り付ける場所があるときは、先にその面を見せてね。<br><br>「戻る」で前の視点や部屋へ。長押しすると最初の部屋へ戻ります。進行はこのブラウザに自動保存されます。|Tap furniture to move closer. Tap a control or clue again for a straight-on view.<br><br>Select an item, then tap where it belongs. Tap the selected item again to inspect and flip it. Back from inspection clears your selection. Use the arrows at either end to change pages. To combine items, select a second item below and tap the large model. For fitted parts, expose the correct side of the main item first.<br><br>Tap Back to return one step, or hold it to return to the first room. Progress saves automatically in this browser.')
  action('戻る|Back')}
+const inspection=$('#item-view')
 function releaseItem(){
  if(!preview)return
  preview=other=sel='';spin=0;elfLine=''
- if(mode==='play'){renderBag();save()}
+ inspection.hidden=true;header.inert=false;cv.inert=false
+ if(mode==='play'){
+  renderBag();save();updateBack();update()
+ }
 }
-dialog.onclose=()=>{if(!dialog.open)releaseItem()}
+function updateBack(){
+ const b=nav.querySelector('button')
+ if(b)b.style.visibility=preview||view||roomIndex?'visible':'hidden'
+}
 dialog.oncancel=e=>{if(busy)e.preventDefault()}
 function showGameUI(){
  header.replaceChildren()
@@ -117,8 +124,8 @@ function showGameUI(){
  round(header,'help','ヒント|Hints',hints);round(header,'gear','設定|Settings',settings)
  nav.replaceChildren()
  let b=btn(nav,'soft','戻る|Back',goBack,svg('down')+tr('戻る|Back'))
- if(!view&&!roomIndex)b.style.visibility='hidden'
+ updateBack()
  let timer=null
- b.onpointerdown=()=>{timer=setTimeout(()=>{if(busy||dialog.open)return;roomIndex=0;look();note(369)},615)}
+ b.onpointerdown=()=>{if(preview)return;timer=setTimeout(()=>{if(busy||dialog.open||preview)return;roomIndex=0;look();note(369)},615)}
  b.onpointerup=b.onpointercancel=b.onpointerleave=()=>clearTimeout(timer)
  renderBag()}

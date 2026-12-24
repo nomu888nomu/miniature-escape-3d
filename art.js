@@ -89,22 +89,39 @@ function buildArt(k){
   sparkle(2.482,5.582,.612,.155,white);sparkle(-3.977,2.42,.337,.128,white)
   return}
 
- artFrame={span:8.59,tilt:.308,y:2.49,rot:.353,ratio:.863}
- plinth(3.079,lagoon)
- const q=G(a,0,.11,0)
- const models={};postalItems((id,name,build)=>{models[id]=build})
- const balloon=G(q,0,3.43,-.266)
- for(let i=0;i<14;i++){
-  const t=i*pi/7
-  A(balloon,i%2?cake:tomato,.94*Math.sin(t),0,.94*Math.cos(t),.608,1.693,.637)
-  if(i%2===0)line(balloon,wal,[[1.023*Math.sin(t),-1.035,1.023*Math.cos(t)],[.544*Math.sin(t),-2.19,.544*Math.cos(t)]],.023)
+
+ artFrame={span:8.19,tilt:.25,y:2.26,rot:.253,ratio:.88}
+ plinth(3.079,deep)
+ const q=G(a,0,.117,-.35),midnight=0x263e65
+ B(q,wal,0,1.536,0,2.413,3.095,1.243,.12)
+ B(q,midnight,0,1.65,.088,2.215,3.245,1.223,.19)
+ for(let s of [-1,1]){
+  C(q,brass,s*.921,1.635,.711,.074,2.971)
+  A(q,g,s*.921,2.733,.711,.154)
+  let tree=G(q,2*s,0,s*.421)
+  C(tree,wal,0,.447,0,.185,.914)
+  for(let i=0;i<3;i++){
+   C(tree,pine,0,.847+.421*i,0,.183,.959,.817-i*.12)
+   C(tree,white,0,1.058+.421*i,0,.064,.77,.691-i*.122)}
+  polygon(tree,g,0,2.369,0,.232,5)
  }
- C(balloon,deep,0,-1.581,0,.644,.235,.421)
- C(q,oak,0,.512,-.266,.738,.869,.57)
- for(let j=0;j<5;j++)band(q,j===4?wal:sand,0,.267+.16*j,-.266,.647+j*.026,.059)
- const gift=G(q,.024,1.16,-.257);models.shipment(gift)
- cloud(-1.826,2.017,.184,.875);cloud(1.854,3.889,.327,.865)
- const card=G(q,-1.161,.776,1.096);card.scale.setScalar(1.685);card.rotation.set(-.31,-.188,.232);models.franked(card)
- goldenKey(q,1.301,.577,1.571,1.169,-.936)
- sparkle(-1.922,3.392,.35,.277);sparkle(1.95,1.897,.347,.344)
+ for(const y of [.153,2.113])B(q,brass,0,y,0,2.657,.19,1.722,.071)
+ const face=G(q,0,3.21,.421)
+ D(face,midnight,0,0,0,1.524,1.17);ring(face,brass,0,0,.583,1.421,.108)
+ D(face,cake,0,0,.574,1.32,.111)
+ for(let i=0;i<12;i++){
+  let arm=G(face);arm.rotation.z=i*pi/6
+  B(arm,midnight,0,1.124,.648,.078,.203,.06,.026)
+ }
+ for(let [t,h] of [[.962,.628],[-1.073,.966]]){
+  const arm=G(face);arm.rotation.z=t
+  B(arm,deep,0,h*.48,.728,.093,h,.098,.039)
+ }
+ D(face,g,0,0,.768,.144,.161)
+ C(q,g,0,1.484,.791,.049,1.269)
+ D(q,brass,0,.828,.79,.425,.155)
+ polygon(q,midnight,0,.828,.902,.315,5)
+ goldenKey(q,1.081,.574,2.209,1.226,-.936)
+ cloud(-1.876,3.349,.114,.749);cloud(1.981,3.142,.184,.714)
+ sparkle(-1.852,4.394,.35,.28);sparkle(1.956,4.363,.347,.384)
 }

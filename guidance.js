@@ -2,7 +2,7 @@
 
 // These are dependencies of the walkthrough, not additional locks. The player can
 // still solve a puzzle early. Once solved, we no longer need to reveal its clue.
-const clueRequirements = {1:{birdLock:'fed',sizeLock:'fed',lightLock:'lit',stripeLock:'loftPass'}}
+const clueRequirements = {1:{sizeLock:'focused',starLock:'focused',moonLock:'lampIn'}}
 
 function nextHint() {
   // Trace back from the exit through the room doors and the tools still needed.

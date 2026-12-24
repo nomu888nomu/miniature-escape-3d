@@ -1,41 +1,42 @@
 'use strict'
-// Incorrect operations explain the obstacle, never the numbers or arrangement.
 function orderComment(h){
  if(!view||!h||h.at!==view||h.pad||h.pick)return ''
  const on=id=>h.ids.includes(id)
- if(view==='press'){
-  if(on('paperBed')&&sel==='card')return '切手のところが空いているよ。|The stamp corner is empty.'
-  if(on('paperBed')&&sel==='stamp')return '切手は先にはがきに貼ろう。|Stick the stamp on the postcard first.'
-  if(on('stampLever')&&!f.printed){
-   if(!f.paperIn)return '台に消印を押すはがきがないよ。|There’s no card on the press.'
-   if(!f.inked)return 'インクが空っぽだね。|The inkwell is empty.'
+ if(view==='cuckoo'){
+  if(on('pivot')&&['bob','stem'].includes(sel))return '振り子をひとつに組み立ててから掛けよう。|Let’s put the pendulum together before hanging it.'
+  if(on('startClock')&&!f.ticking){
+   if(!f.pendulumIn)return '振り子が掛かっていないよ。|The pendulum is missing.'
+   if(!f.weightIn)return '鎖の先のおもりがないよ。|The chain needs a weight.'
+   if(!f.cuckooWound)return 'まだ、ぜんまいが巻かれていないみたい。|It still needs winding.'
   }
  }
- if(view==='flight'){
-  if(on('basket')&&sel==='packed')return 'これだと、どこに届けるかわからないね。|It still needs a delivery tag.'
-  if(on('flyLever')&&!f.launched){
-   if(!f.cargo)return 'かごにまだ荷物がないね。|There’s no parcel in the basket yet.'
-   if(!f.propIn)return '軸にプロペラが付いていないよ。|There’s no propeller on the shaft.'
-   if(!f.wound)return 'ぜんまいが巻かれていないみたい。|The spring isn’t wound.'
+ if(view==='carillon'&&on('knob')&&!f.cranked)return !f.handleIn?'ハンドルを付けるところが空いてるね。|The crank socket is empty.':'先にハンドルを回してみよう。|Try turning the crank first.'
+ if(view==='scope'){
+  if(on('lensMount')&&['glass','lens','hood'].includes(sel))return sel==='glass'?'このままじゃ、くもって見えないよ。|The glass is still cloudy.':'レンズと枠を組み合わせてはめるんだね。|The lens needs its mount.'
+  if(on('knurl')&&!f.lensIn)return 'のぞき口が空っぽだね。|The eyepiece is missing.'
+ }
+ if(view==='chart'&&on('lampDock')){
+  if(sel==='lamp')return '電池が入っていないね。|It needs a battery.'
+  if(sel==='powered')return '映したい絵を取り付けよう。|Let’s put a slide in first.'
+ }
+ if(view==='bench'){
+  if(on('visePlate')&&sel==='wheel'&&!f.clamped)return 'ここに歯車を固定する道具が要るね。|We need something to hold the wheel.'
+  if(on('viseScrew')&&!f.wheelOn)return '先に歯車を置こう。|Put the gear in first.'
+  if(on('viseLever')||(on('visePlate')&&sel==='tooth')){
+   if(!f.wheelOn)return '直すものが置かれていないね。|There’s nothing on the bench yet.'
+   if(!f.jawsClosed)return '歯車が動いちゃう。固定しないとね。|The gear is loose. Secure it first.'
+   if(!f.toothOn&&on('viseLever'))return '欠けたところに入れる部品が要るね。|The missing tooth needs a replacement.'
   }
  }
- if(view==='beacon'&&on('socket')&&sel==='lantern')return '明かりがつかないね。電池は入ってるかな。|The lantern is dark. Is there a battery inside?'
- if(view==='loom'){
-  if(on('drive')&&f.gripOn&&!f.strung)return '先にリボンを真ん中に渡すんだね。|Draw the ribbon between the pegs first.'
-  if(on('ribbonGuide')){
-   if(!f.reelOn)return 'まだリボンが掛かっていないよ。|There’s no ribbon on the machine.'
-   if(sel==='scissors'&&!f.knotted)return '形を整えるまで、まだ切らないほうがよさそう。|Wait for the bow to form before cutting.'
+ if(view==='tower'){
+  if(on('gearPin')&&sel==='wheel')return '欠けた歯を直さないと、かみ合わないよ。|It can’t mesh with a broken tooth.'
+  if(on('handsPin')&&sel==='minute'&&!f.hourIn)return '長い針は手前に付くから、短い針が先だね。|The short hand goes behind the long one, so it goes on first.'
+  if(on('towerSpring')&&sel==='winder'&&!f.gearIn)return '歯車を入れてから巻こう。|We need the gear in place before winding.'
+  if(on('chimeLever')&&!f.ringing){
+   if(!f.minuteIn)return 'まだ時計の針がそろっていないよ。|The clock needs both hands.'
+   if(!f.gearIn)return '歯車が一枚足りないみたい。|A gear is missing.'
+   if(!f.towerWound)return '大時計のぜんまいを巻いてみよう。|Wind the big clock first.'
   }
- }
- if(view==='work'){
-  if(on('mat')&&sel==='teddy')return '首元にちょっとおめかししてから贈りたいな。|A little bow would look lovely around its neck.'
-  if(on('mat')&&sel==='bow')return 'これは贈り物の首元に似合いそうだね。|This would look lovely around a neck.'
-  if((on('mat')&&sel==='gift'||on('lidOn'))&&!f.boxOn)return 'まだ箱が置かれていないよ。|There’s no carton on the mat yet.'
-  if(on('lidOn')&&!f.giftIn)return '中に贈り物を入れてから閉じよう。|Put the gift inside before closing the lid.'
- }
- if(view==='scale'&&on('printButton')&&!f.tagPrinted){
-  if(!f.weighed)return '先に小包の重さを量ろう。|Weigh the parcel first.'
-  if(!f.rollIn)return '用紙がないから印刷できないね。|The printer needs paper.'
  }
  return ''
 }

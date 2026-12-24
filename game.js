@@ -1,6 +1,5 @@
 'use strict'
 scene.add(cam)
-const hand=G(cam)
 const mini=new T.Scene(),eye=new T.OrthographicCamera(-.683,.683,.683,-.683,.01,12)
 const mr=new T.WebGLRenderer({alpha:true,antialias:true})
 mini.add(new T.HemisphereLight(0xffffff,0xffddbc,2.1))
@@ -12,11 +11,11 @@ function resetScene(){
   a.traverse(m=>{if(m.geometry)geometries.add(m.geometry)
    if(m.material)for(let v of [m.material].flat())materials.add(v)})
   a.removeFromParent()}
- for(let a of [...world.children,...hand.children,...Object.values(tools||{})])collect(a)
+ for(let a of [...world.children,...Object.values(tools||{}),...Object.values(held||{})])collect(a)
  for(let v of geometries)v.dispose()
  for(let v of materials){if(v.map)v.map.dispose();v.dispose()}
  S={};P={};rooms=[];items={};steps=[];f={};temp={};details={};locks={};doors={};motions={};reactors=[];roomNames=[];tools={};held={}
- roomIndex=0;view=zoom=sel=preview=other=opened='';hand.visible=false;busy=false
+ roomIndex=0;view=zoom=sel=preview=other=opened='';busy=false;inspection.hidden=true;header.inert=false;cv.inert=false
  world.rotation.set(0,0,0);world.updateMatrixWorld(true)}
 function loadStage(k,resume=true){
  resetScene();stage=k;elfLine=""
@@ -27,14 +26,14 @@ function loadStage(k,resume=true){
  protectClues()
  for(let [id,it] of Object.entries(items)){
   let a=tools[id]=G(mini);it.build(a);a.visible=false
-  let u=held[id]=a.clone();hand.add(u);u.traverse(m=>{m.castShadow=m.receiveShadow=false})
+  held[id]=a.clone()
  }
  for(let [id,l] of Object.entries(locks))f.$codes[id]??=l.list.map(()=>0)
  if(!rooms[roomIndex])roomIndex=0
  bagPage=itemPage(sel);screenMode('play');music(k);sync()}
 function save(){
  if(mode!=='play'||!stage)return
- ledger.saves[stage]={roomIndex,sel,f,time:Date.now()};persist()}
+ ledger.saves[stage]={roomIndex,sel:preview?'':sel,f,time:Date.now()};persist()}
 // A clue can only leave the player’s hands after all its puzzles.
 // Collect after registering steps, so reversing author order is safe.
 function protectClues(){
@@ -65,6 +64,7 @@ function look(id='',z=''){
  view=id;zoom=z;elfLine="";sync()}
 function goBack(){
  if(busy||mode!=='play'||dialog.open)return
+ if(preview)return releaseItem()
  if(!view&&roomIndex>0)roomIndex--
  look(zoom?view:'');note(369,.064)}
 let raf=0
@@ -116,23 +116,23 @@ function clearStage(){
  let k=stage;ledger.won[k]=true;delete ledger.saves[k];persist()
  resetScene();screenMode('end');buildArt(k);showFinish();note(1046,.44);update()}
 function gain(id){
- sel=id;bagPage=itemPage(id);elfLine='手に入ったね。|We got it.';sync();inspect(id,true);note(831,.23)}
+ sel='';bagPage=itemPage(id);sync();inspect(id,true);note(831,.23)}
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 function backFacing(){return Math.abs(Math.round(spin/pi))%2===1}
 async function combine(){
  if(!preview||!other||busy)return
  let r=steps.find(a=>a.type==='mix'&&!f[a.id]&&ready(a)&&a.pair.includes(preview)&&a.pair.includes(other))
- if(!r){sayIn(dialog,'このふたつは、うまく合わないみたい。|These two don’t seem to fit together.');return deny()}
+ if(!r){speak('このふたつは、うまく合わないみたい。|These two don’t seem to fit together.');return deny()}
  const mount=r.mount
  if(mount&&preview!==mount.base){
-  sayIn(dialog,'取り付ける先のほうを拡大してみよう。|Open the item you want to fit this into first.');return deny()}
+  speak('取り付ける先のほうを拡大してみよう。|Open the item you want to fit this into first.');return deny()}
  const rear=mount?.face==='back'
  if(mount&&backFacing()!==rear){
-  sayIn(dialog,'この面には取り付ける場所がないね。裏返してみよう。|There’s no fitting on this side. Try flipping it over.');return deny()}
+  speak('この面には取り付ける場所がないね。裏返してみよう。|There’s no fitting on this side. Try flipping it over.');return deny()}
  busy=true
- // A cleaning gesture looks the same whichever item the player opened.
+ // Keep the same physical orientation when combining parts in reverse order.
  const wiping=r.fx==='wipe'
- if(wiping)[preview,other]=r.pair
+ if(wiping||r.assembly)[preview,other]=r.pair
  const a=tools[preview],add=tools[other].clone()
  add.visible=true;add.scale.setScalar(mount?.scale??.54)
  add.rotation.y=mount?(rear?pi:0):.24
@@ -140,6 +140,13 @@ async function combine(){
  if(wiping){
   for(const dx of [-.29,.024,.317]){
    add.position.set(dx,.09-dx*.38,.243);add.rotation.z=dx;renderTool();await wait(156)}
+ }else if(r.assembly){
+  const rod=r.assembly==='rod'
+  if(rod){a.scale.setScalar(.752);a.position.y=.147}
+  add.scale.setScalar(rod ? .397/.752 : .83);add.rotation.y=0
+  for(const depth of [.39,0]){
+   add.position.set(0,rod?(-.298-.147)/.752:0,depth);renderTool();await wait(192)}
+  a.scale.setScalar(1);a.position.y=0
  }else{
   const [x,y,z]=mount?.position??[.095,.122,.405]
   add.position.set(mount?x:.289,mount?y:.236,mount?z+(rear?-.32:.32):.35);renderTool();await wait(212)
@@ -148,31 +155,23 @@ async function combine(){
  a.remove(add)
  f[r.id]=true;busy=false;gain(r.id)
  if(rear){spin=pi;renderTool()}}
-mr.domElement.onclick=combine
 function deny(){note(165,.104)}
+// The prop lives in the receiving part's local coordinates. Its actual
+// working end stays on that axis through approach, insertion and turning.
 async function animateUse(r,target){
- const {tool,fx}=r
- if(!tool||!fx||!['key','turn','wipe','pour','cut','hit','ticket','wind'].includes(fx))return
- const a=held[tool];hand.visible=a.visible=true
- const v=cam.worldToLocal(target.getWorldPosition(new T.Vector3()))
- const size=Math.min(cam.right*2,cam.top*2)*.294
- if(fx==='key')v.y-=.085
- if(fx==='turn'&&doors[r.at])v.y-=.129
- for(let j=0;j<3;j++){
-  let dx=0,dy=0,rx=-.19,ry=.22,rz=0
-  switch(fx){
-   case 'wind':rz=-.763*j;ry=.412;break
-   case 'ticket':dx=-.19;dy=-.13+.13*j;rx=-.88;ry=.13;break
-   case 'wipe':dx=(j-1)*.67;dy=j*.075;rz=.22*j;break
-   case 'pour':dy=.394;dx=.233;rz=j*.647;break
-   case 'cut':dx=(j-1)*.34;rz=.3*(j%2);break
-   case 'key':dx=j?-.371:-.655;ry=.643;rx=j===2?1.51:0;break
-   case 'turn':rz=j===2?-.87:-.084;dx=.348*Math.sin(rz);dy=-.358*Math.cos(rz)-(j?0:.24);break
-   case 'hit':dy=j===1?.142:.518;rz=j===1?-.224:-.92;break}
-  a.position.set(v.x+size*dx,v.y+size*dy,-3)
-  a.rotation.set(rx,ry,rz);a.scale.setScalar(size)
-  update();await wait(172)}
- hand.visible=a.visible=false}
+ if(!r.fit)return
+ const {anchor,pose,scale=1,frames,delay=158}=r.fit
+ const socket=anchor||target,prop=held[r.tool]
+ const rig=G(socket);rig.scale.setScalar(scale);rig.add(prop)
+ prop.visible=true;prop.rotation.set(0,0,0);prop.position.set(0,0,0)
+ if(pose)pose(prop)
+ try{
+  for(const [z,angle=0,x=0,y=0] of frames){
+   rig.position.set(x,y,z);rig.rotation.z=angle
+   update();await wait(delay)
+  }
+ }finally{prop.visible=false;prop.removeFromParent();rig.removeFromParent()}
+}
 async function pass(r){
  busy=true;opened=r.at;note(327);sync();await wait(289);opened=''
  if(roomIndex===rooms.length-1){clearStage();return}
@@ -215,7 +214,7 @@ function rayPick(x,y){
  }
  return null}
 function hit(h){
- if(busy||dialog.open||mode!=='play')return
+ if(busy||preview||dialog.open||mode!=='play')return
  speak('')
  if(!h)return
  let {at,ids,pad,pick,clue:detailId,index,flip}=h,d=doors[at]
@@ -225,6 +224,11 @@ function hit(h){
  if(at!==view)return
  if(zoom)return pad===zoom?press(index):undefined
  if(pick){let r=steps.find(x=>x.id===pick);if(r&&!f[pick]&&ready(r))return achieve(r)}
+ // The front, handle and lining belong to the same open container.
+ if(flip&&temp[flip]){
+  const inside=steps.find(r=>r.at===at&&r.type==='pick'&&r.open===flip&&!f[r.id]&&ready(r))
+  if(inside)return achieve(inside)
+ }
  if(pad){
   let l=steps.find(x=>x.id===pad)
   if(!l||f[pad])return
@@ -234,12 +238,7 @@ function hit(h){
   let r=d.step
   if(f[r.id])return pass(r)
   if(r.tool&&!ids.includes(d.lock.name))return deny()
-  if(r.fx==='ticket'&&sel!==r.tool){
-   if(sel==='card')speak('切手と消印のある郵便だけ通せるみたい。|Only stamped and postmarked mail goes through.')
-   else if(sel==='stamped')speak('切手はあるけど、消印がまだないよ。|There’s a stamp but no postmark yet.')
-   else speak('郵便物を通すところみたい。|It looks like a slot for outgoing mail.')
-   return deny()
-  }
+  if(r.tool&&sel!==r.tool){speak('ここには鍵がかかっているね。|It’s locked.');return deny()}
   return achieve(r,d.lock)}
  let active=steps.filter(r=>r.at===at&&!f[r.id]&&ready(r)&&(r.type==='act'||r.type==='use'))
  let direct=active.filter(r=>r.target&&ids.includes(r.target))
@@ -255,26 +254,46 @@ function hit(h){
  if(direct.length||flip||sel){if(sel)speak('ここには合わないみたい。|It doesn’t seem to fit here.');deny()}}
 let touch=null
 cv.onpointerdown=e=>{
- if(busy||mode!=='play'||!e.isPrimary)return
+ if(busy||preview||mode!=='play'||!e.isPrimary)return
  touch=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)}
 cv.onpointercancel=()=>touch=null
 cv.onpointerup=e=>{
  if(!e.isPrimary||!touch||busy)return
  let [x,y]=touch;touch=null
  if(Math.hypot(x-e.clientX,y-e.clientY)>16)return
- let rect=cv.getBoundingClientRect()
- const point=(a,b)=>rayPick(2*(e.clientX-rect.left+a)/rect.width-1,1-2*(e.clientY-rect.top+b)/rect.height)
- let h=point(0,0)
- if(!zoom&&view){
-  const important=q=>q&&(q.pick||q.pad||q.clue||q.flip||orderComment(q)||q.ids.includes(doors[view]?.lock.name)||steps.some(r=>r.target&&q.ids.includes(r.target)&&!f[r.id]&&ready(r)))
-  if(!important(h))outer:for(let dist of [5,10,15])for(let j=0;j<8;j++){
-   let q=point(dist*Math.cos(j*pi/4),dist*Math.sin(j*pi/4))
-   if(important(q)){h=q;break outer}}
+ const rect=cv.getBoundingClientRect()
+ hit(touchTarget(e.clientX-rect.left,e.clientY-rect.top))}
+function touchTarget(x,y){
+ const {width:w,height:h}=cv.getBoundingClientRect()
+ const point=(a,b)=>rayPick(2*(x+a)/w-1,1-2*(y+b)/h)
+ const h0=point(0,0)
+ if(zoom||!view)return h0
+ // Never promote a nearby control over another physical touch target.
+ const precise=h=>h&&(h.pick||h.clue||h.flip||h.pad||h.ids.includes(doors[view]?.lock.name)||
+  steps.some(r=>r.target&&h.ids.includes(r.target)))
+ if(precise(h0))return h0
+ if(!h0||h0.at===view&&h0.ids.length===1){
+  let best=Infinity,near
+  for(const r of steps){
+   if(r.type!=='lock'||r.at!==view||f[r.id]||!ready(r))continue
+   const p=locks[r.id].p,v=p.getWorldPosition(new T.Vector3()).project(cam)
+   const dx=x-(1+v.x)*w/2,dy=y-(1-v.y)*h/2
+   const worldToPx=w/(cam.right-cam.left)
+   const hw=Math.max(26,.232*worldToPx+10),hh=Math.max(22,(r.kind==='grid'?.232:.116)*worldToPx+10)
+   const d=(dx/hw)**2+(dy/hh)**2
+   if(d<1&&d<best&&point(-dx,-dy)?.pad===r.id){best=d;near={at:view,ids:[r.id,view],pad:r.id}}
+  }
+  if(near)return near
  }
- hit(h)}
+ for(const dist of [5,10,14])for(let j=0;j<8;j++){
+  const q=point(dist*Math.cos(j*pi/4),dist*Math.sin(j*pi/4))
+  if(q?.at===view&&!q.pad&&precise(q))return q
+ }
+ return h0
+}
 new ResizeObserver(resize).observe($('#theatre'))
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();audio()?.pause(document.hidden)})
 window.addEventListener('pagehide',save)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open&&!busy){
- if(mode==='play'&&(view||roomIndex))goBack();else if(mode!=='home')home()}})
+ if(mode==='play'&&(preview||view||roomIndex))goBack();else if(mode!=='home')home()}})
 home()

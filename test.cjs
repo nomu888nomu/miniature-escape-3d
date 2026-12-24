@@ -3,83 +3,132 @@ const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 const url = process.env.GAME_URL || require('node:url').pathToFileURL(require('node:path').join(__dirname, 'index.html')).href
 
-async function testPostalUi(p){
- const tap=label=>p.getByRole('button',{name:label,exact:true}).first().tap()
- const item=(key,where='footer')=>p.locator(where+' [data-item="'+key+'"]').tap()
- const close=async()=>{
-  assert.equal(await p.locator('dialog > button.round').count(),0)
-  await p.locator('dialog .again').tap()
-  assert(await p.evaluate(()=>!dialog.open&&!preview&&!other&&!sel&&!document.querySelector('footer .chosen')&&ledger.saves[1].sel===''))
+async function testClockUi(p){
+ const tap=selector=>p.locator(selector).tap()
+ const slot=id=>'footer [data-item="'+id+'"]'
+ const back=()=>tap('nav button')
+ await p.evaluate(()=>{loadStage(1,false);f.slide=f.stem=true;look('stool')
+  window.baseElements=['footer .inv','footer .bubble','footer .elf','nav button'].map(s=>document.querySelector(s))})
+ await tap(slot('slide'));await tap(slot('slide'))
+ for(const [width,height] of [[320,568],[844,390],[1280,750],[390,844]]){
+  await p.setViewportSize({width,height})
+  const ok=await p.evaluate(()=>{
+   const els=[...window.baseElements,...document.querySelectorAll('footer button,#item-view button')]
+   return !dialog.open&&preview==='slide'&&inspection.querySelectorAll('button').length===3&&
+    document.querySelectorAll('.inv').length===1&&footer.querySelector('.bubble').textContent.includes(tr(items.slide.name))&&
+    els.every(el=>{
+     const r=el.getBoundingClientRect(),c=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
+     return el.isConnected&&r.width>=33&&r.height>=33&&r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&r.top>=0&&
+      (el.matches('img,.inv,.bubble')||el.contains(c))
+    })
+  })
+  assert(ok,'Inspection layout '+width)
+  await tap('.examine button:last-child')
  }
- const partTap=async id=>{
-  let xy=await p.evaluate(id=>{
-   draw()
-   let q=S[id]?.p||P[id],rect=cv.getBoundingClientRect(),c=new T.Box3().setFromObject(q).getCenter(new T.Vector3()).project(cam)
-   for(let j=0;j<700;j++){
-    const r=Math.sqrt(j)*.016,x=c.x+Math.cos(j*2.4)*r,y=c.y+Math.sin(j*2.4)*r
-    if(Math.abs(x)<.99&&Math.abs(y)<.99&&rayPick(x,y)?.ids.includes(id))return [rect.left+(x+1)*.5*rect.width,rect.top+(1-y)*.5*rect.height]
+ await tap(slot('stem'));await back()
+ assert(await p.evaluate(()=>view==='stool'&&!preview&&!sel&&!other&&inspection.hidden&&!ledger.saves[1].sel))
+ await p.reload();await p.evaluate(()=>loadStage(1))
+ assert(await p.evaluate(()=>inventory().includes('slide')&&!sel))
+ await p.evaluate(()=>{f.lamp=f.cell=f.gridLock=true;sync()})
+ await tap(slot('lamp'));await tap(slot('lamp'));await tap(slot('cell'));await tap('.model')
+ assert(await p.evaluate(()=>!f.powered&&elfLine.includes('裏返')))
+ await tap('.examine button:first-child');await tap(slot('cell'));await tap('.model')
+ await p.waitForFunction(()=>preview==='powered'&&backFacing()&&!busy)
+ await tap(slot('slide'));await tap('.model')
+ assert(await p.evaluate(()=>!f.projector&&elfLine.includes('裏返')))
+ await tap('.examine button:last-child');await tap(slot('slide'));await tap('.model')
+ await p.waitForFunction(()=>preview==='projector'&&!busy)
+ await back()
+ await p.evaluate(()=>{f.bob=f.weight=f.glass=f.cloth=f.token=true;sync()})
+ await tap('footer .next');await p.waitForFunction(()=>bagPage===1);await tap('footer .prev')
+ // Tap the drawer front well away from the actual item. Reuse exactly that point to close the empty drawer.
+ const drawers=await p.evaluate(()=>steps.filter(r=>r.open?.endsWith('Tray')||r.open==='chimeHatch').map(r=>r.id))
+ for(const id of drawers){
+  const [x,y]=await p.evaluate(id=>{
+   const r=steps.find(r=>r.id===id)
+   for(const s of steps)f[s.id]=false
+   for(const dep of r.need)f[dep]=true
+   roomIndex=S[r.at].i;look(r.at);temp[r.open]=true;sync();draw()
+   const a=P[r.open],pt=new T.Box3().setFromObject(a).getCenter(new T.Vector3()).project(cam)
+   const rect=cv.getBoundingClientRect()
+   for(let i=0;i<550;i++){
+    let x=Math.round((pt.x+1)*rect.width/2+Math.sin(2.4*i)*Math.sqrt(i)*4)
+    let y=Math.round((1-pt.y)*rect.height/2+Math.cos(2.4*i)*Math.sqrt(i)*4)
+    let h=rayPick(2*x/rect.width-1,1-2*y/rect.height)
+    if(h?.flip===r.open&&!h.pick&&h.flip===touchTarget(x,y)?.flip)return [x+rect.left,y+rect.top]
    }
-   throw Error('Missing part '+id)
+   throw Error('No reachable drawer front '+id)
   },id)
-  await p.touchscreen.tap(...xy)
-  await p.waitForFunction(()=>!raf&&!busy)
+  await p.touchscreen.tap(x,y)
+  assert(await p.evaluate(id=>preview===id&&f[id],id),'Pickup from drawer '+id)
+  await back()
+  await p.touchscreen.tap(x,y)
+  assert(await p.evaluate(id=>!temp[steps.find(s=>s.id===id).open]&&!preview,id),'Close empty drawer '+id)
  }
- await p.evaluate(()=>localStorage.setItem('littleRooms.v1',JSON.stringify({saves:{1:{f:{flour:true}},6:{f:{ticket:true}}},won:{1:true}})))
- await p.reload()
- assert(await p.evaluate(()=>!ledger.won[1]&&!ledger.saves[1]))
- await tap('ステージ選択')
- assert.equal(await p.locator('.stageCard').count(),1)
- await p.waitForFunction(()=>document.querySelector('.thumbnail img').naturalWidth>0)
- await tap('そよ風の郵便局')
- await partTap('parcel');await partTap('card')
- await tap('左に裏返す')
- assert(await p.evaluate(()=>backFacing()&&preview==='card'))
- await close()
- await item('card');await item('card');await close()
- await item('card');await tap('戻る');await partTap('pass');await partTap('passLock')
- assert(await p.evaluate(()=>!f.firstPass&&inventory().includes('card')&&nextHint().id==='heightLock'))
- await item('card');await p.keyboard.press('Escape')
- await p.waitForFunction(()=>!sel&&!dialog.open)
- await p.reload()
- await tap('続きから')
- assert(await p.evaluate(()=>!sel&&!f.heightLock&&inventory().includes('card')&&roomIndex===0))
- await partTap('sorter');await partTap('heightLock')
- for(const i of [0,1,1,1,3,3])await partTap('heightLock#'+i)
- await partTap('stamp');await close()
- await item('stamp');await item('stamp')
- await item('card','dialog');await p.locator('dialog canvas').tap()
- assert(await p.evaluate(()=>!f.stamped&&preview==='stamp'&&inventory().includes('card')))
- await close()
- await item('card');await item('card');await tap('右に裏返す')
- await item('stamp','dialog');await p.locator('dialog canvas').tap()
- assert(await p.evaluate(()=>!f.stamped&&backFacing()))
- await tap('右に裏返す');await item('stamp','dialog');await p.locator('dialog canvas').tap()
- await p.waitForFunction(()=>!busy&&preview==='stamped')
- await close()
- await item('stamped');await tap('戻る');await partTap('pass');await partTap('passLock')
- assert(await p.evaluate(()=>!f.firstPass&&inventory().includes('stamped')&&!inventory().includes('card')))
- await tap('ヒント');await tap('ヒントを見る');await tap('答えを見る');await tap('閉じる')
- await p.evaluate(()=>{loadStage(1,false);f.lantern=f.cell=true;look()})
- await item('lantern');await item('lantern');await item('cell','dialog')
- await p.locator('dialog canvas').tap()
- assert(await p.evaluate(()=>!f.workingLamp))
- await tap('左に裏返す');await item('cell','dialog');await p.locator('dialog canvas').tap()
- await p.waitForFunction(()=>!busy&&preview==='workingLamp'&&backFacing())
- await close()
- await p.evaluate(()=>{loadStage(1,false);for(let id of ['inkBottle','card','grip','lantern','cell','buckleTool','winder','scissors','propeller'])f[id]=true;sync()})
- await p.locator('footer .next').tap()
- assert.equal(await p.locator('footer .inv').getAttribute('data-page'),'1')
- await tap('設定');await tap('言語　日本語');await tap('Back');await tap('Stages');await tap('Breezy Post Office')
- assert(await p.evaluate(()=>stage===1&&ledger.lang===1))
- await tap('Settings');await tap('Restart');await tap('Cancel')
- assert(await p.evaluate(()=>f.card))
- await tap('Settings');await tap('Restart');await p.locator('dialog .play').tap()
- assert(await p.evaluate(()=>!f.card&&inventory().length===0))
- console.log('PASS single stage, saves, early post attempts, hands-free return, both faces, touch input, hints, language, restart')
+
+ // Find points outside each visible panel. Nothing else directly interactive can be overridden.
+ const pads=await p.evaluate(()=>Object.keys(locks))
+ for(const [width,height] of [[320,568],[844,390]]){
+  await p.setViewportSize({width,height})
+  for(const id of pads){
+   const [x,y]=await p.evaluate(id=>{
+    for(const r of steps)f[r.id]=false
+    const r=steps.find(r=>r.id===id)
+    for(const dep of r.need)f[dep]=true
+    roomIndex=S[r.at].i;look(r.at);draw()
+    const pt=locks[id].p.getWorldPosition(new T.Vector3()).project(cam)
+    const rect=cv.getBoundingClientRect(),w=rect.width,h=rect.height
+    let found
+    for(let i=0;i<16;i++)for(const d of [20,17,14,11,8]){
+     const x=Math.round((1+pt.x)*w/2+Math.cos(i*Math.PI/8)*d),y=Math.round((1-pt.y)*h/2+Math.sin(i*Math.PI/8)*d)
+     const raw=rayPick(2*x/w-1,1-2*y/h),actual=touchTarget(x,y)
+     if(raw?.flip||raw?.pick||raw?.clue){
+      if(actual?.pad!==raw.pad)throw Error('Interference with '+id)
+     }else if(!raw?.pad&&actual?.pad===id&&!found)found=[x+rect.left,y+rect.top]
+    }
+    if(!found)throw Error('No enlarged target '+id)
+    return found
+   },id)
+   await p.touchscreen.tap(x,y)
+   assert.equal(await p.evaluate(()=>zoom),id)
+  }
+ }
+ console.log('PASS inspection, flipping, mounting, resume, '+drawers.length+' drawers, '+pads.length+' expanded pads in both orientations')
 }
 
-// A mix or use may never consume the clue for an unsolved step.
-// Explore legal orders, including early solutions independent of hints.
+
+async function testToolAlignment(p){
+ await p.evaluate(async()=>{
+  loadStage(1,false)
+  // Sample the actual shaft in the receiver's coordinate system during each hold.
+  const pause=window.setTimeout
+  try{
+   for(const id of ['toTower','exitTower','cuckooWound','towerWound','handleIn','hourIn','minuteIn']){
+    const r=steps.find(s=>s.id===id)
+    const receiver=r.type==='go'?doors[r.at].hole:P[r.target]
+    const workingEnd=held[r.tool].children[0]
+    const frames=[]
+    window.setTimeout=fn=>{
+     const origin=receiver.worldToLocal(workingEnd.localToWorld(new T.Vector3()))
+     const grip=receiver.worldToLocal(workingEnd.localToWorld(new T.Vector3(0,0,1)))
+     const side=receiver.worldToLocal(workingEnd.localToWorld(new T.Vector3(1,0,0)))
+     frames.push({origin,grip,angle:Math.atan2(side.y,side.x)})
+     queueMicrotask(fn)
+    }
+    await animateUse(r,r.type==='go'?doors[r.at].lock:receiver)
+    if(!frames.length||frames.some(({origin:o,grip:g})=>Math.hypot(o.x,o.y,g.x,g.y)>1e-6||g.z<=o.z))throw Error('Off axis '+id)
+    if(r.type==='go'||r.tool==='winder'){
+     const turn=frames.findIndex(t=>Math.abs(t.angle)>.1)
+     const depth=frames[turn].origin.z
+     if(turn<2||depth!==frames[turn-1].origin.z||depth>(r.type==='go'?-.17:.08))throw Error('Not seated before turning '+id)
+    }
+   }
+  }finally{window.setTimeout=pause}
+ })
+ console.log('PASS alignment of 2 door keys, 2 winders, crank and both clock hands')
+}
+
+
 async function testOrders(p){
  const result=await p.evaluate(()=>{
   loadStage(1,false)
@@ -102,10 +151,10 @@ async function testOrders(p){
      if(c.clueItem===r.tool||r.pair?.includes(c.clueItem))throw Error('Early clue consumption: '+c.id)
     }
     f[r.id]=true
-    if(f.firstPass&&!f.heightLock)throw Error('Posted before solving the card')
-    if(f.escaped)break
+    if(f.projector&&!f.gridLock)throw Error('Early use of the slide')
+    if(f.exitTower)break
    }
-   if(!f.escaped)throw Error('Path stalled')
+   if(!f.exitTower)throw Error('Path stalled')
   }
   return paths
  })
@@ -123,7 +172,8 @@ async function main() {
   p.on('response',r=>{if(!r.ok() && r.status()!==304)errors.push([r.status(),r.url()])})
   p.setDefaultTimeout(7000)
   await p.goto(url,{timeout:30000})
-  await testPostalUi(p)
+  await testClockUi(p)
+  await testToolAlignment(p)
   await testOrders(p)
   await p.setViewportSize({width:390,height:844})
   for (let k=1;k<=1;k++) {
@@ -227,16 +277,16 @@ async function main() {
     let [a,b]=r.mount?[r.mount.base,r.pair.find(id=>id!==r.mount.base)]:reverse?[...r.pair].reverse():r.pair
     if(!inventory().includes(a)||!inventory().includes(b))err('ingredients')
     choose(a);if(!preview)choose(a)
-    if(r.mount?.face==="back")dialog.querySelector(".examine button:last-child").click()
+    if(r.mount?.face==="back")inspection.querySelector(".examine button:last-child").click()
     let pageDelta=itemPage(b)-itemPage(a)
     while(pageDelta!==0){
      const dir=Math.sign(pageDelta)
-     const page=dialog.querySelector(dir===1?'.next':'.prev')
+     const page=footer.querySelector(dir===1?'.next':'.prev')
      if(!page||page.disabled)err('no inventory page')
      page.click()
      pageDelta-=dir
     }
-    dialog.querySelector('[data-item="'+b+'"]').click()
+    footer.querySelector('[data-item="'+b+'"]').click()
     await combine()
    }else{
     await go(r.at)
@@ -260,7 +310,7 @@ async function main() {
    if(!f[r.id])err('no progress')
    if(r.type==='pick'||r.type==='mix'){
     if(preview!==r.id)err('missing pop')
-    dialog.querySelector('.again').click()
+    nav.querySelector('button').click()
     if(sel||preview||other)err('item still held')
    }
   }

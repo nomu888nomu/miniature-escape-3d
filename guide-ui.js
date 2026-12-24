@@ -22,19 +22,19 @@ function addLocation(parent,room,spot){
 }
 // Chatter is tied to the room or furnishing, never to the lock answer.
 const roomLines=[[],[
- '丘の上まで手紙を届けに来たよ。|We made it to the post office on the hill.',
- '包み紙の匂いがする。贈り物ってわくわくするね。|I love the smell of wrapping paper.',
- '今日は気持ちのいい風が吹いてるね。|What a lovely breeze.'
+ '雪が降ると、外の音が遠くなるね。|The snow makes everything so quiet.',
+ 'ずいぶん高いところまで来たね。|We’ve come quite a way up.'
 ]]
 const smallTalk=[{},{
- sorter:'いろんな町から届くんだね。|These come from so many towns.',
- garden:'風が気持ちいいね。|What a pleasant breeze.',
- press:'少しインクの匂いがするよ。|It smells a little like ink.',
- parcel:'遠くまで旅をしてきたのかな。|I wonder how far these have travelled.',
- roost:'ここなら丘の向こうまで見えるね。|We can see over the hill from here.',
- bike:'この自転車で坂を下りてみたいな。|I’d love to ride down the hill.',
- flight:'雲の上って、どんなところだろう。|I wonder what it’s like above the clouds.',
- work:'受け取る人、喜ぶといいな。|I hope they like their present.'
+ cuckoo:'小さなおうちみたいな時計ね。|The clock looks like a tiny house.',
+ window:'ここだけ、ほんのり暖かいね。|This spot feels nice and warm.',
+ carillon:'小さな舞台、よくできてるね。|What a lovely little stage.',
+ stool:'ここでひと休みしたくなるなあ。|I could sit here for a while.',
+ bench:'職人さんの仕事場だね。|A clockmaker’s workbench.',
+ globe:'どこまで旅をしてみたい？|How far would you like to travel?',
+ tower:'見上げると首が痛くなりそう。|You have to look way up!',
+ scope:'今夜は空が澄んでるね。|The sky is so clear tonight.',
+ chart:'月明かりって優しい色だね。|Moonlight is so soft.'
 }]
 function neutralLine(){
  if(zoom)return locks[zoom]?'慌てずにいこう。|Take your time.':'ここからだと、よく見えるね。|We have a good view from here.'
@@ -72,8 +72,8 @@ function tray(el,picked,select,page,focusPage){
  function arrow(dir){
   const back=dir<0
   const b=btn(el,back?'pager prev':'pager next',back?'前の持ち物|Previous items':'次の持ち物|Next items',()=>{
-   tray(el,picked,select,page+dir,dir)
-  },back?'＜':'＞')
+   tray(el,other||preview||sel,select,page+dir,dir)
+  },svg(back?'back':'next'))
   b.disabled=back?page===0:page===last
  }
  arrow(-1)
@@ -84,7 +84,7 @@ function tray(el,picked,select,page,focusPage){
    empty.disabled=true;empty.setAttribute('aria-hidden','true')
    continue
   }
-  const cls=picked===id?' chosen':el.parentElement===dialog&&id===preview?' examine-slot':''
+  const cls=picked===id?' chosen':preview&&id===preview?' examine-slot':''
   const b=btn(el,'slot'+cls,items[id].name,()=>select(id),'<img draggable="false" alt="" src="'+icon(id)+'">')
   b.dataset.item=id;b.setAttribute('aria-pressed',String(picked===id))
  }
@@ -95,57 +95,68 @@ function tray(el,picked,select,page,focusPage){
   focus?.focus({preventScroll:true})
  }
 }
+// Inspection uses the same five slots, speech bubble and navigation as play.
 function renderBag(){
- footer.replaceChildren()
- tray(tag(footer,'div','inv'),sel,choose,bagPage)
- elfSpeech(footer,elfLine||neutralLine())
+ let bar=footer.querySelector('.inv')
+ if(!bar){bar=tag(footer,'div','inv');elfSpeech(footer,'')}
+ const ids=inventory().join(',')
+ if(bar.dataset.ids!==ids||bar.lang!==document.documentElement.lang){bar.lang=document.documentElement.lang;bar.dataset.ids=ids;bar.dataset.page=''}
+ if(bar.dataset.page!==String(bagPage))tray(bar,'',choose,bagPage)
+ for(const b of bar.querySelectorAll('[data-item]')){
+  const id=b.dataset.item,chosen=id===(other||preview||sel)
+  b.classList.toggle('chosen',chosen)
+  b.classList.toggle('examine-slot',!chosen&&id===preview)
+  b.setAttribute('aria-pressed',String(chosen))
+ }
+ sayIn(footer,elfLine||neutralLine())
+}
+function itemLine(k,received=false){
+ const [ja,en]=items[k].name.split('|')
+ return received?'「'+ja+'」を手に入れたよ。|You found the '+en+'.':'「'+ja+'」だね。|It’s the '+en+'.'
 }
 function choose(k){
- if(k===sel)return inspect(k)
- sel=k;save();note(612)
- const [ja,en]=items[k].name.split('|')
- elfLine='「'+ja+'」を持ったよ。|I’m holding the '+en+'.'
- renderBag()
-}
-function inspect(k,received=false){
- preview=k;spin=0;other=''
- popup(items[k].name);dialog.className='item-dialog'
- const row=tag(dialog,'div','examine')
- round(row,'back','左に裏返す|Flip left',()=>flip(-1))
- tag(row,'div','model').append(mr.domElement)
- round(row,'next','右に裏返す|Flip right',()=>flip(1))
- const rack=tag(dialog,'div','inv rack')
- function flip(dir){
-  spin+=pi*dir;renderTool()
-  if(other&&steps.some(r=>r.mount?.base===k&&r.pair.includes(other))){
-   const page=itemPage(other);other='';tray(rack,k,pair,page)
-   sayIn(dialog,'この面に合わせたいものを選ぼう。|Select a part to fit on this side.')
-  }
- }
- function pair(i){
-  other=i===k||other===i?'':i
-  tray(rack,other||k,pair,itemPage(i))
+ if(preview){
+  other=k===preview||other===k?'':k
   if(other){
    const [ja,en]=items[other].name.split('|')
-   sayIn(dialog,'「'+ja+'」と合わせてみる？|Try it with the '+en+'?')
-  }else sayIn(dialog,'どんな手触りかな。|I wonder what it feels like.')
+   elfLine='「'+ja+'」と合わせてみる？|Try it with the '+en+'?'
+  }else elfLine=itemLine(preview)
+  renderBag();return
  }
- tray(rack,k,pair,itemPage(k));renderTool()
- elfSpeech(dialog,received?'手に入ったね。|We got it.':'じっくり見てみよう。|Let’s look it over.')
- btn(dialog,'again','戻る|Back',()=>{releaseItem();dialog.close()},svg('down')+tr('戻る|Back'))
+ if(k===sel)return inspect(k)
+ sel=k;save();note(612);elfLine=itemLine(k);renderBag()
 }
-
+function flipTool(direction){
+ spin+=direction*pi;renderTool()
+ if(other&&steps.some(r=>r.mount?.base===preview&&r.pair.includes(other))){
+  other='';elfLine='この面に合わせたいものを選ぼう。|Select a part for this side.';renderBag()
+ }else if(!other)speak(itemLine(preview))
+}
+function inspect(k,received=false){
+ preview=k;spin=0;other='';bagPage=itemPage(k)
+ inspection.hidden=false;cv.inert=true;header.inert=true
+ if(!inspection.firstChild||inspection.lang!==document.documentElement.lang){
+  inspection.lang=document.documentElement.lang;inspection.replaceChildren()
+  const row=tag(inspection,'div','examine')
+  round(row,'back','左に裏返す|Flip left',()=>flipTool(-1))
+  const model=tag(row,'button','model')
+  model.setAttribute('aria-label',tr('選んだ道具を合わせる|Combine selected items'))
+  model.append(mr.domElement);model.onclick=combine
+  round(row,'next','右に裏返す|Flip right',()=>flipTool(1))
+ }
+ inspection.setAttribute('aria-label',tr(items[k].name))
+ elfLine=itemLine(k,received);renderBag();renderTool();updateBack()
+}
 
 // Directions only appear after an explicit hint request. Keep them out of ambient speech.
 const lockTips={1:{
- heightLock:'はがきを裏返して、絵の中の家を見比べてみて。|Compare the houses on the back of the postcard.',
- gridLock:'仕分け棚はどこまで郵便物で埋まっているかな。|Which sorting cubbies contain mail?',
- countLock:'花窓に咲いた花をボタンの色ごとに数えよう。|Count the flowers at the post office window by colour.',
- flagLock:'花窓の上、風にはためいているものを見て。|Look at what’s fluttering above the flowers.',
- birdLock:'窓辺の小鳥はどちらを向いているかな。|Which way are the birds facing?',
- sizeLock:'窓辺の小鳥の体格を見比べてみて。|Compare the sizes of the birds on the wire.',
- stripeLock:'岬の模型の塔を見てみよう。|Take a closer look at the towers in the cape model.',
- lightLock:'岬の模型に明かりがついたら、家の窓を見て。|Look at the windows after lighting the cape model.'
+ colorLock:'工房の舞台の衣装を見比べよう。|Look at the costumes on the little stage.',
+ gridLock:'ガラス絵を裏返して、家の明かりを見よう。|Turn the glass slide over and look at the house lights.',
+ heightLock:'工房の窓辺で、ろうそくの長さを見比べてみて。|Compare the lengths of the candles in the workshop.',
+ lightLock:'工房のろうそくは全部に火がついていたかな。|Look again at which candles are burning.',
+ sizeLock:'望遠鏡で見えた惑星の大きさに注目して。|Compare the size of the planets through the telescope.',
+ starLock:'望遠鏡で見えた星を、惑星ごとに数えてみて。|Count the stars over each planet.',
+ moonLock:'天文室の投影台に映った月を見てみよう。|Look at the moons on the projection panel.'
 }}
 function gentleHint(r){
  if(r.tip)return r.tip
