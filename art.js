@@ -89,84 +89,22 @@ function buildArt(k){
   sparkle(2.482,5.582,.612,.155,white);sparkle(-3.977,2.42,.337,.128,white)
   return}
 
- artFrame={span:9.1,tilt:.391,y:2.087,rot:.31,ratio:.797}
- plinth(3.239,[0,clay,plum,lagoon,wal,sky,0x943449][k])
- let q=G(a,0,.136,0)
- if(k===1){
-  C(q,oak,0,.59,0,2.181,1.094,1.762)
-  for(let j=0;j<9;j++)band(q,j%2?oak:sand,0,.132+.131*j,0,1.819+.045*j,.086)
-  ring(q,oak,0,1.111,-.46,1.953,.155)
-  for(let j of [-1,1]){
-   let bun=G(q,j*.789,1.801,-.448);bun.rotation.z=-j*.505
-   A(bun,0xe99a44,0,0,0,.513,1.713,.523)
-   for(let i=0;i<4;i++)A(bun,cream,0,i*.507-.699,.487,.353,.067,.049).rotation.z=.457}
-  for(let j of [-1,0,1]){A(q,0xd37628,j*1.075,1.19,.778,.7,.651,.719);bloom(q,j*1.075,1.596,1.261,.33,cake)}
-  B(q,white,0,.816,1.931,2.121,.832,.23,.081);bloom(q,0,.866,2.067,.348,berry)
- }else if(k===2){
-  for(let j=-1;j<=1;j++){
-   let thread=G(q,j*1.397,1.03,j?.069:-.67);thread.rotation.z=-.138*j;thread.scale.setScalar(j?.887:1.246)
-   for(let y of [-.821,.821])C(thread,sand,0,y,0,.721,.187)
-   for(let i=0;i<13;i++)band(thread,[berry,lilac,lagoon][j+1],0,-.676+i*.11,0,.563,.079)}
-  let hoop=G(q,0,1.724,1.145);hoop.rotation.x=-.31
-  D(hoop,linen,0,0,0,1.423,.14);ring(hoop,oak,0,0,.035,1.482,.102)
-  B(hoop,g,0,1.49,0,.362,.232,.311);bloom(hoop,0,0,.142,.747,pink,7)
-  for(let i=0;i<20;i++){
-   let t=i*pi/10;B(hoop,leaf,1.138*Math.sin(t),1.138*Math.cos(t),.094,.19,.065,.053).rotation.z=-t}
- }else if(k===3){
-  for(let j=0;j<3;j++){
-   let fish=G(q,[-.815,.877,-.163][j],[2.644,1.613,.762][j],j*.682-.896)
-   fish.rotation.y=j===1?pi:0;fish.rotation.z=j===1?.116:-.109
-   A(fish,[tomato,lagoon,butter][j],0,0,0,1.064,.651,.498)
-   solid(fish,[butter,sky,clay][j],[[-1.53,.492],[-.687,0],[-1.53,-.492]],0,0,-.049,.115)
-   for(let s of [-1,1]){A(fish,white,.537,.11,.417*s,.135);A(fish,coal,.562,.11,.512*s,.073)}
-   for(let x of [-.449,-.172])A(fish,white,x,0,0,.094,.629,.504)}
-  for(let j of [-1,1])for(let i=0;i<3;i++){
-   let x=(1.763+i*.264)*j;line(q,i%2?lagoon:leaf,[[x,0,-.381],[x+.13,.847,-.384],[x-.11,1.601-i*.36,-.261]],.087)
-   A(q,sky,j*(1.3+i*.293),2.566+.372*i,-.349,.193-.027*i)}
- }else if(k===6){
-  // A souvenir of the evening screening.
-  const b=G(q,-.45,0,-.55),c=0x213d51
-  b.rotation.y=-.075
-  for(let x of [-1,1])for(let z of [-1,1])C(b,wal,x*.981,.245,z*.47,.161,.462)
-  B(b,c,0,1.312,0,3.078,1.856,1.428,.163)
-  rim(b,0,1.31,.707,2.797,1.588,.063,.063,g)
-  for(let i of [-1,1]){
-   const reel=G(b,.946*i,2.984,0)
-   D(reel,deep,0,0,0,.888,.36);D(reel,g,0,0,.198,.891,.064)
-   ring(reel,cream,0,0,.238,.823,.034);D(reel,wal,0,0,.248,.137)
-   for(let j=0;j<5;j++)D(reel,c,.531*Math.sin(1.257*j),.531*Math.cos(1.257*j),.236,.213,.037)
-  }
-  for(let i=0;i<5;i++)B(b,brass,-1.08+i*.148,1.31,.772,.067,.774,.044)
-  D(b,g,.433,1.312,.762,.702,.273);D(b,deep,.433,1.312,.983,.618,.29)
-  D(b,sky,.433,1.312,1.123,.479,.1);ring(b,g,.433,1.312,1.168,.528,.054)
-  A(b,white,.277,1.501,1.193,.096,.127,.023)
-  const souvenir={};cinemaItems((id,name,build)=>{souvenir[id]=build})
-  const tub=G(q,1.596,.923,.873);tub.scale.setScalar(2.032);souvenir.popcorn(tub)
-  const slip=G(q,-1.43,.621,1.38);slip.scale.setScalar(1.731);slip.rotation.set(-.461,-.105,.222);souvenir.ticket(slip)
- }else if(k===4){
-  B(q,wal,0,1.42,0,3.547,1.955,1.182,.134)
-  for(let j of [-1,1])C(q,wood,j*1.422,.389,.388,.147,.761)
-  B(q,oak,0,2.428,0,3.801,.211,1.373)
-  for(let j=-7;j<=7;j++){
-   B(q,white,j*.217,1.123,.877,.211,.128,.727)
-   if(j<7&&![2,6].includes((j+7)%7))B(q,coal,j*.217+.108,1.209,.761,.112,.143,.467)}
-  for(let j=-1;j<=1;j++){
-   let t=G(q,j*1.001,3.333+.307*j,.28);t.rotation.z=-.199
-   A(t,g,-.127,-.481,0,.234,.177,.115);B(t,g,.067,.081,0,.077,1.115,.082);A(t,g,.243,.512,0,.198,.098,.077)}
-  bloom(q,0,1.856,.62,.393,brass)
- }else{
-  for(let [x,z,h] of [[-1.765,.42,3.465],[1.632,-.37,4.05],[-.873,-1.49,2.821]]){
-   C(q,wal,x,.6,z,.135,1.162)
-   for(let i=0;i<3;i++){
-    let y=h*(.373+i*.22),r=.826-i*.139
-    C(q,pine,x,y,z,.032,h*.392,r)
-    C(q,white,x,y+.128,z,.02,h*.377,r*.881)}}
-  A(q,white,0,.18,0,2.859,.27,2.76)
-  A(q,white,0,1.124,.952,.878);A(q,white,0,2.23,.952,.646)
-  for(let x of [-.208,.208])A(q,coal,x,2.36,1.548,.063)
-  C(q,tomato,0,2.197,1.71,.025,.397,.095).rotation.x=pi/2
-  band(q,berry,0,1.804,.96,.574,.154);C(q,berry,0,2.814,.951,.488,.401,.567)
-  band(q,berry,0,2.645,.951,.583,.081);A(q,white,0,3.092,.951,.162)}
- for(let j of [-1,1]){sparkle(j*2.781,2.4+j*.559,0,.239);sparkle(j*2.257,3.84+.431*j,0,.168,white)}
- goldenKey(q,.217,.482,2.42,1.052,-1.4)
+ artFrame={span:8.59,tilt:.308,y:2.49,rot:.353,ratio:.863}
+ plinth(3.079,lagoon)
+ const q=G(a,0,.11,0)
+ const models={};postalItems((id,name,build)=>{models[id]=build})
+ const balloon=G(q,0,3.43,-.266)
+ for(let i=0;i<14;i++){
+  const t=i*pi/7
+  A(balloon,i%2?cake:tomato,.94*Math.sin(t),0,.94*Math.cos(t),.608,1.693,.637)
+  if(i%2===0)line(balloon,wal,[[1.023*Math.sin(t),-1.035,1.023*Math.cos(t)],[.544*Math.sin(t),-2.19,.544*Math.cos(t)]],.023)
+ }
+ C(balloon,deep,0,-1.581,0,.644,.235,.421)
+ C(q,oak,0,.512,-.266,.738,.869,.57)
+ for(let j=0;j<5;j++)band(q,j===4?wal:sand,0,.267+.16*j,-.266,.647+j*.026,.059)
+ const gift=G(q,.024,1.16,-.257);models.shipment(gift)
+ cloud(-1.826,2.017,.184,.875);cloud(1.854,3.889,.327,.865)
+ const card=G(q,-1.161,.776,1.096);card.scale.setScalar(1.685);card.rotation.set(-.31,-.188,.232);models.franked(card)
+ goldenKey(q,1.301,.577,1.571,1.169,-.936)
+ sparkle(-1.922,3.392,.35,.277);sparkle(1.95,1.897,.347,.344)
 }

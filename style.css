@@ -47,9 +47,9 @@ footer{gap:12px;flex:none}
 [data-mode=play] nav button{min-height:44px;width:auto;font-size:14px;justify-content:center;gap:5px;padding:7px 20px}
 dialog{background:var(--paper);color:var(--ink);padding:23px 17px 19px;width:min(94vw,460px);max-height:92dvh;border:none;border-radius:23px;box-shadow:0 20px 65px #3728194d;text-align:center}
 dialog::backdrop{background:#1e322f66;backdrop-filter:blur(3px)}
-dialog h2{font-size:20px;min-height:38px;padding:0 34px;line-height:1.5}
+dialog h2{font-size:20px;min-height:38px;padding:0 6px;line-height:1.5}
 dialog p{line-height:1.65;text-align:left;font-size:14px;padding:0 7px;font-weight:500}
-dialog>.round{position:absolute;top:10px;right:9px;background:none;box-shadow:none}
+
 dialog>.play,dialog>.again{display:inline-flex;margin:8px 4px 0}dialog .option,.volume{width:100%;padding:12px;background:#efe8db;margin:8px 0;border-radius:14px;justify-content:center;gap:10px}
 .volume input{accent-color:var(--pine);min-width:60px;flex:1}
 .examine .model{position:relative;width:min(53vw,34vh,253px);aspect-ratio:1}
@@ -78,7 +78,7 @@ aside{position:fixed;bottom:2px;font-size:11px;background:white}
  .hero{margin-top:0;gap:4px}nav button{min-height:45px;padding:7px 12px;font-size:15px}
 
  dialog{padding:10px;max-height:97dvh}
- dialog h2{min-height:28px;font-size:17px}dialog>.round{top:2px}
+ dialog h2{min-height:28px;font-size:17px}
 }
 @media(orientation:landscape) and (max-height:560px){
  body:is([data-mode=home],[data-mode=end]) main{display:grid;grid-template-columns:41% 59%;grid-template-rows:1fr auto auto;justify-items:center;gap:0 3px}
@@ -167,3 +167,24 @@ dialog.hint-dialog h2{min-height:28px}
  .hint-place .location{font-size:14px}
 }
 dialog:focus{outline:none}
+
+/* Keep a single featured stage centred and make its landscape legible. */
+#selection:has(.stageCard:only-child){justify-content:safe center;align-content:safe center}
+.stageCard:only-child{width:min(100%,480px);margin-inline:auto}
+@media(min-height:540px){
+ .stageCard:only-child{display:block}
+ .stageCard:only-child .thumbnail{display:flex;width:100%;height:clamp(140px,calc(100dvh - 354px),340px);min-height:0;padding:6px}
+ .stageCard:only-child .thumbnail img{position:static;width:100%;height:100%}
+ .stageCard:only-child .cardInfo{width:100%;padding:16px 15px}
+ .stageCard:only-child h3{font-size:clamp(19px,4.4vw,25px);margin:8px 0 15px}
+}
+
+@media(max-height:539px){
+ #selection:has(.stageCard:only-child){padding:5px 0}
+ .stageCard:only-child{display:flex;align-items:stretch;flex-shrink:0}
+ .stageCard:only-child .cardInfo{width:61%;padding:8px;align-self:center}
+ .stageCard:only-child .thumbnail{width:39%;min-height:114px;height:auto;padding:4px}
+ .stageCard:only-child .thumbnail img{position:absolute;height:93%;bottom:3%}
+ .stageCard:only-child h3{font-size:17px;margin:4px auto}
+ .stageCard:only-child .actions{margin-top:6px}
+}

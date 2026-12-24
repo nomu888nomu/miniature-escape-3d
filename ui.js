@@ -1,8 +1,17 @@
 'use strict'
-const storageKey='littleRooms.v1', dialog=$('dialog'), titles=['小さな部屋の脱出コレクション|Little Rooms','焼きたてパンの店|The Little Bakery','雨の日の手芸屋さん|Rainy Day Sewing Shop','海辺の小さな水族館|Seaside Aquarium','夕暮れの音楽教室|Music at Dusk','雪山の山小屋|Snowbound Lodge','月夜の映画館|Moonlight Cinema']
-const palettes=['#c0e0da','#f6d4a1','#e2cce4','#a2d9dc','#f6bc9c','#bed6e7','#ffdfb1']
+const storageKey='littleRooms.airmail.v1', dialog=$('dialog')
+const titles=['小さな部屋の脱出コレクション|Little Rooms','そよ風の郵便局|Breezy Post Office']
+const palettes=['#c0e0da','#f9dfbb']
 let mode='home',ledger={lang:0,bgm:2,sfx:3,saves:{},won:{}},canSave=true
-try{Object.assign(ledger,JSON.parse(localStorage.getItem(storageKey)||'{}'))}catch{canSave=false}
+try{
+ const current=localStorage.getItem(storageKey)
+ if(current)Object.assign(ledger,JSON.parse(current))
+ else{
+  // The new stage 01 has its own progress. Keep only the previous preferences.
+  const prior=JSON.parse(localStorage.getItem('littleRooms.v1')||'{}')
+  for(const key of ['lang','bgm','sfx'])if(Number.isInteger(prior[key]))ledger[key]=prior[key]
+ }
+}catch{canSave=false}
 const tr=x=>String(x||'').split('|')[ledger.lang]||String(x||'').split('|')[0]
 function persist(){
  try{localStorage.setItem(storageKey,JSON.stringify(ledger))}catch{canSave=false}
@@ -15,7 +24,7 @@ const symbols={
  gear:'<circle cx="12" cy="12" r="3"/><path d="M10 2h4l.6 2.8 1.9.8L19 4l2 2-1.4 2.6.8 1.9L23 11v3l-2.8.6-.8 1.8L21 19l-2 2-2.6-1.5-2 .8L14 23h-4l-.6-2.8-2-.8L5 21l-2-2 1.5-2.6-.8-2L1 14v-3l2.8-.7.8-1.9L3 6l2-2 2.5 1.6 1.9-.8z"/>',
  back:'<path d="M15 5l-7 7 7 7"/>',next:'<path d="M9 5l7 7-7 7"/>',down:'<path d="M5 9l7 7 7-7"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
  help:'<path d="M9 17c0-3-4-4-4-9a7 7 0 0 1 14 0c0 5-4 6-4 9zm1 4h4"/>',
- cross:'<path d="M6 6l12 12M6 18L18 6"/>',key:'<circle cx="7.4" cy="9.3" r="4.9"/><path d="M11 13L20 22m-5-5l3-3m0 6l3-3"/>',
+ key:'<circle cx="7.4" cy="9.3" r="4.9"/><path d="M11 13L20 22m-5-5l3-3m0 6l3-3"/>',
  home:'<path d="M2 11L12 2l10 9m-18-1v11h6v-7h4v7h6V10"/>',check:'<path d="M4 12l5 5L20 6"/>'}
 const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+symbols[k]+'</svg>'
 function tag(parent,what,cls,html=''){let a=document.createElement(what);a.className=cls;a.innerHTML=html;parent.append(a);return a}
@@ -34,7 +43,7 @@ function home(){
  if(mode==='play')save()
  resetScene();stage=0;screenMode('home');music(0);buildArt(0)
  const h=tag(header,'div','hero','<small>MINIATURE ESCAPES</small><h1>'+tr('小さな部屋の<br>脱出コレクション|Little Rooms')+'</h1>')
- if(ledger.lang)tag(h,'span','subtitle','Six miniature worlds to escape')
+ if(ledger.lang)tag(h,'span','subtitle','A miniature escape adventure')
  round(header,'gear','設定|Settings',settings)
  const last=Object.keys(ledger.saves).sort((a,b)=>ledger.saves[b].time-ledger.saves[a].time)[0]
  if(last)btn(nav,'primary resume','続きから|Continue',()=>loadStage(+last),svg('key')+'<span>'+tr('続きから|Continue')+'<em>'+tr(titles[last])+'</em></span>'+svg('next'))
@@ -45,7 +54,7 @@ function home(){
 function language(){
  ledger.lang=ledger.lang?0:1;persist()
  if(mode==='home')home();else if(mode==='list')list();else{document.documentElement.lang=ledger.lang?'en':'ja';document.title=tr(titles[0]);sync()}}
-function thumbSrc(k){return 'room'+k+'.webp'}
+function thumbSrc(k){return 'post-office.webp'}
 function list(){
  if(mode==='play')save()
  resetScene();stage=0;screenMode('list');music(0)
@@ -73,7 +82,6 @@ function popup(label,txt=''){
  if(!dialog.open)dialog.showModal()
  dialog.replaceChildren();dialog.scrollTop=0;dialog.setAttribute('aria-label',tr(label))
  tag(dialog,'h2','',tr(label))
- round(dialog,'cross','閉じる|Close',()=>dialog.close())
  if(txt)tag(dialog,'p','',tr(txt))
  return dialog}
 function action(label,fn,cls='play'){
@@ -89,11 +97,17 @@ function settings(){
   a.type='range';a.min=0;a.max=5;a.step=1;a.value=ledger[k]
   a.oninput=()=>{ledger[k]=Number(a.value);v.value=a.value;audio()?.set(ledger.bgm,ledger.sfx);persist();if(k==='sfx')note(645)}}
  btn(dialog,'again','遊び方|How to play',tutorial)
- if(mode==='play')btn(dialog,'again','最初から|Restart',()=>restartConfirm(stage))}
+ if(mode==='play')btn(dialog,'again','最初から|Restart',()=>restartConfirm(stage))
+ action('戻る|Back')}
 function tutorial(){
- popup('遊び方|How to play','家具をタップして近づき、装置や手掛かりをもう一度タップして正面から調べます。<br><br>道具は持ち物欄で選び、使う場所をタップ。選んだ道具をもう一度押すと、裏面も見られます。持ち物が増えたら両端のボタンでページを切り替えます。合成は、下で別の道具を選んで大きな模型をタップ。取り付ける場所があるときは、先にその面を見せてね。<br><br>「戻る」で前の視点や部屋へ。長押しすると最初の部屋へ戻ります。進行はこのブラウザに自動保存されます。|Tap furniture to move closer. Tap a control or clue again for a straight-on view.<br><br>Select an item, then tap where it belongs. Tap the selected item again to inspect and flip it. Use the arrows at either end to change pages. To combine items, select a second item below and tap the large model. For fitted parts, expose the correct side of the main item first.<br><br>Tap Back to return one step, or hold it to return to the first room. Progress saves automatically in this browser.')
- action('閉じる|Close')}
-dialog.onclose=()=>{if(!dialog.open)preview=other=''}
+ popup('遊び方|How to play','家具をタップして近づき、装置や手掛かりをもう一度タップして正面から調べます。<br><br>道具は持ち物欄で選び、使う場所をタップ。選んだ道具をもう一度押すと、裏面も見られます。拡大画面の「戻る」で選択を解除できます。持ち物が増えたら両端のボタンでページを切り替えます。合成は、下で別の道具を選んで大きな模型をタップ。取り付ける場所があるときは、先にその面を見せてね。<br><br>「戻る」で前の視点や部屋へ。長押しすると最初の部屋へ戻ります。進行はこのブラウザに自動保存されます。|Tap furniture to move closer. Tap a control or clue again for a straight-on view.<br><br>Select an item, then tap where it belongs. Tap the selected item again to inspect and flip it. Back from inspection clears your selection. Use the arrows at either end to change pages. To combine items, select a second item below and tap the large model. For fitted parts, expose the correct side of the main item first.<br><br>Tap Back to return one step, or hold it to return to the first room. Progress saves automatically in this browser.')
+ action('戻る|Back')}
+function releaseItem(){
+ if(!preview)return
+ preview=other=sel='';spin=0;elfLine=''
+ if(mode==='play'){renderBag();save()}
+}
+dialog.onclose=()=>{if(!dialog.open)releaseItem()}
 dialog.oncancel=e=>{if(busy)e.preventDefault()}
 function showGameUI(){
  header.replaceChildren()

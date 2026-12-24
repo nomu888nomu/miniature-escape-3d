@@ -24,16 +24,28 @@ function loadStage(k,resume=true){
  if(saved){f=saved.f;roomIndex=saved.roomIndex;sel=saved.sel||''}
  f.$codes??={}
  stages[k]()
+ protectClues()
  for(let [id,it] of Object.entries(items)){
   let a=tools[id]=G(mini);it.build(a);a.visible=false
   let u=held[id]=a.clone();hand.add(u);u.traverse(m=>{m.castShadow=m.receiveShadow=false})
  }
  for(let [id,l] of Object.entries(locks))f.$codes[id]??=l.list.map(()=>0)
  if(!rooms[roomIndex])roomIndex=0
- bagPage=itemPage(sel);screenMode('play');music(k===6?4:k);sync()}
+ bagPage=itemPage(sel);screenMode('play');music(k);sync()}
 function save(){
  if(mode!=='play'||!stage)return
  ledger.saves[stage]={roomIndex,sel,f,time:Date.now()};persist()}
+// A clue can only leave the player’s hands after all its puzzles.
+// Collect after registering steps, so reversing author order is safe.
+function protectClues(){
+ for(const clue of steps.filter(r=>r.clueItem)){
+  if(!items[clue.clueItem])throw Error('Missing clue item: '+clue.clueItem)
+  for(const r of steps){
+   if(r.tool!==clue.clueItem&&!r.pair?.includes(clue.clueItem))continue
+   if(!r.need.includes(clue.id))r.need.push(clue.id)
+  }
+ }
+}
 function inventory(){
  return Object.keys(items).filter(k=>{
   if(!f[k])return false
@@ -140,7 +152,7 @@ mr.domElement.onclick=combine
 function deny(){note(165,.104)}
 async function animateUse(r,target){
  const {tool,fx}=r
- if(!tool||!fx||!['key','turn','wipe','pour','cut','hit','ticket'].includes(fx))return
+ if(!tool||!fx||!['key','turn','wipe','pour','cut','hit','ticket','wind'].includes(fx))return
  const a=held[tool];hand.visible=a.visible=true
  const v=cam.worldToLocal(target.getWorldPosition(new T.Vector3()))
  const size=Math.min(cam.right*2,cam.top*2)*.294
@@ -149,6 +161,7 @@ async function animateUse(r,target){
  for(let j=0;j<3;j++){
   let dx=0,dy=0,rx=-.19,ry=.22,rz=0
   switch(fx){
+   case 'wind':rz=-.763*j;ry=.412;break
    case 'ticket':dx=-.19;dy=-.13+.13*j;rx=-.88;ry=.13;break
    case 'wipe':dx=(j-1)*.67;dy=j*.075;rz=.22*j;break
    case 'pour':dy=.394;dx=.233;rz=j*.647;break
@@ -221,6 +234,12 @@ function hit(h){
   let r=d.step
   if(f[r.id])return pass(r)
   if(r.tool&&!ids.includes(d.lock.name))return deny()
+  if(r.fx==='ticket'&&sel!==r.tool){
+   if(sel==='card')speak('切手と消印のある郵便だけ通せるみたい。|Only stamped and postmarked mail goes through.')
+   else if(sel==='stamped')speak('切手はあるけど、消印がまだないよ。|There’s a stamp but no postmark yet.')
+   else speak('郵便物を通すところみたい。|It looks like a slot for outgoing mail.')
+   return deny()
+  }
   return achieve(r,d.lock)}
  let active=steps.filter(r=>r.at===at&&!f[r.id]&&ready(r)&&(r.type==='act'||r.type==='use'))
  let direct=active.filter(r=>r.target&&ids.includes(r.target))

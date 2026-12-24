@@ -21,50 +21,21 @@ function addLocation(parent,room,spot){
  }
 }
 // Chatter is tied to the room or furnishing, never to the lock answer.
-const roomLines=[
- [],
- ['焼きたてのパンの、いい香りがするね。|It smells like fresh bread in here.',
-  'ここで毎朝、パンをこねてるんだね。|They must make fresh dough here every morning.',
-  'こんな窯でパンを焼いてみたいな。|I’d love to bake bread in an oven like this.'],
- ['雨の音を聞いていると、落ち着くね。|The sound of the rain is so calming.',
-  '布の匂いって、なんだか懐かしいね。|The smell of fabric brings back memories.'],
- ['水の中って、ずっと眺めていられるね。|I could watch the water all day.',
-  '声が少し響くね。|There’s a little echo in here.',
-  '海の底にいるみたい。|It feels like we’re under the sea.'],
- ['ここでどんな曲を弾くのかな。|I wonder what they play here.',
-  'ここで演奏会を聴いてみたいな。|I’d love to hear a concert here.'],
- ['雪の山って、静かだね。|The snowy mountains are so quiet.',
-  'あったかい飲み物がほしいな。|I could go for a hot drink.',
-  '木のいい香りがするね。|I love the smell of wood.',
-  'こんな夜は、ずっと起きていたいな。|I could stay up all night here.'],
- ['上映まで、まだ少し時間がありそうね。|We have a little time before the show.',
-  'どんな映画が始まるのかな。|I wonder what we’re going to see.']
-]
-const smallTalk=[
- {},
- {glass:'窓辺って気持ちがいいね。|It’s nice here by the window.',
-  bistro:'ちょっとお茶にしたくなるね。|I could sit here with a cup of tea.',
-  showcase:'おなかがすいてきちゃった。|Now I’m getting hungry.',
-  mixer:'家にあるのより、ずっと立派だなあ。|This is fancier than the one at home.',
-  oven:'パン屋さんの気分になってきたね。|I’m starting to feel like a baker.'},
- {pane:'雨の日も悪くないね。|A rainy day can be lovely.',
-  sew:'ミシンの音、なんだか好きなんだ。|I love the sound of a sewing machine.',
-  dress:'おしゃれして出かけたくなるね。|I feel like dressing up and going out.',
-  basket:'毛糸って、ふわふわ。|The yarn feels so soft.'},
- {ticket:'かわいい顔をしてるね。|What a sweet face.',
-  drift:'ここは時間までゆっくり流れてるみたい。|Even time seems to slow down here.',
-  beam:'映画館に来たみたい。|It’s like being at the movies.'},
- {piano:'一緒に連弾できたら楽しそう。|We could play a duet together.',
-  chalk:'チョークの匂いがするね。|I can smell the chalk.',
-  organ:'どんな音がするんだろう。|I wonder what it sounds like.'},
- {rack:'新雪の上をすべってみたいな。|I’d love to ski on fresh snow.',
-  cake:'朝ごはん、もう食べた？|Have you had breakfast yet?',
-  train:'小さな駅も作ってあげたいね。|I’d love to build a little station for it.',
-  scope:'遠くまで見えそうだね。|I bet we can see a long way.'},
- {cafe:'上映前にひと休みしようか。|Shall we take a break before the show?',corn:'甘い香りがするね。|It smells sweet in here.',
-  screen:'ここならよく見えるね。|This is a great view.',seat:'座り心地がよさそう！|What a comfy seat!',
-  reel:'大切に使われてきたんだね。|Someone’s taken good care of this.'}
-]
+const roomLines=[[],[
+ '丘の上まで手紙を届けに来たよ。|We made it to the post office on the hill.',
+ '包み紙の匂いがする。贈り物ってわくわくするね。|I love the smell of wrapping paper.',
+ '今日は気持ちのいい風が吹いてるね。|What a lovely breeze.'
+]]
+const smallTalk=[{},{
+ sorter:'いろんな町から届くんだね。|These come from so many towns.',
+ garden:'風が気持ちいいね。|What a pleasant breeze.',
+ press:'少しインクの匂いがするよ。|It smells a little like ink.',
+ parcel:'遠くまで旅をしてきたのかな。|I wonder how far these have travelled.',
+ roost:'ここなら丘の向こうまで見えるね。|We can see over the hill from here.',
+ bike:'この自転車で坂を下りてみたいな。|I’d love to ride down the hill.',
+ flight:'雲の上って、どんなところだろう。|I wonder what it’s like above the clouds.',
+ work:'受け取る人、喜ぶといいな。|I hope they like their present.'
+}]
 function neutralLine(){
  if(zoom)return locks[zoom]?'慌てずにいこう。|Take your time.':'ここからだと、よく見えるね。|We have a good view from here.'
  if(!view)return roomLines[stage][roomIndex]
@@ -161,73 +132,23 @@ function inspect(k,received=false){
  }
  tray(rack,k,pair,itemPage(k));renderTool()
  elfSpeech(dialog,received?'手に入ったね。|We got it.':'じっくり見てみよう。|Let’s look it over.')
- btn(dialog,'again','閉じる|Close',()=>dialog.close(),svg('down')+tr('閉じる|Close'))
+ btn(dialog,'again','戻る|Back',()=>{releaseItem();dialog.close()},svg('down')+tr('戻る|Back'))
 }
 
 
 // Directions only appear after an explicit hint request. Keep them out of ambient speech.
-const lockTips={
- 1:{
-  colorLock:'ひさしの窓の上の方と、レジのボタンを見比べてみよう。|Look at the top of the shop window.',
-  heightLock:'売場のパン棚の上段と見比べてみて。|Compare it with the top shelf in the shop.',
-  gridLock:'パンの売場にあるレジの表示が気になるね。|Check the register display back in the shop.',
-  shapeLock:'こね場の冷蔵庫で見た模様を思い出して。|Remember the markings on the icebox.',
-  flowerLock:'レジの上の花の額をよく見てみよう。|Look at the framed flowers above the till.',
-  dialLock:'ミキサーの上の時計と見比べてみよう。|Compare it with the clocks above the mixer.',
-  dotsLock:'焼き菓子の棚のクッキーを調べてみて。|Look closely at the cookies on the biscuit rack.',
-  starLock:'レジから出てきた券を裏返してみよう。|Turn over the ticket from the register.'
- },
- 2:{
-  dropLock:'雨の窓の下の段に注目してみよう。|Check the lower panes of the rainy window.',
-  umbrellaLock:'店先の傘の飾り板を見直してみて。|Check the umbrella frieze in the shop.',
-  quiltLock:'布見本の額で、黄色いところを探そう。|Look for the yellow marks in the swatch frame.',
-  colorLock:'反物の棚の糸巻きを、低い順に見てみよう。|Look at the spools on the fabric shelf, shortest first.',
-  patchLock:'仕立て室の布見本の額を見てみよう。|Study the swatch frame in the sewing room.',
-  buttonLock:'エプロンのボタンをじっくり見てみて。|Take a closer look at the apron buttons.',
-  weatherLock:'雨の窓の上の段を、もう一度見てみよう。|Revisit the upper panes of the rainy window.'
- },
- 3:{
-  colors:'珊瑚の水槽の魚を見てみよう。|Watch the fish in the coral tank.',
-  heights:'ポンプ室の水位計の管を見比べて。|Compare the tubes on the water gauge.',
-  gridLock:'水位計の右側の表示を見てみよう。|Look to the right of the water gauge.',
-  shapes:'ポンプ室の発光パネルが手掛かりだよ。|Check the glowing panel in the pump room.',
-  sizes:'貝の看板をもう一度見てみて。|Look at the shell sign again.',
-  spots:'くらげの水槽を近くで見てみよう。|Look closely at the jellyfish tank.',
-  directions:'さかなの食卓に来た魚を見てみて。|Watch the fish that came to feed.',
-  dialLock:'丸窓のスクリーンに映ったものを思い出して。|Remember the image on the porthole screen.'
- },
- 4:{
-  colorSolve:'夕焼けの窓の飾りを調べよう。|Check the decorations on the sunset window.',
-  shapeSolve:'黒板に残ったものを見直してみて。|Check the marks left on the chalkboard.',
-  dialSolve:'振り子の下をよく見てみよう。|Look just below the pendulum.',
-  chime:'楽譜の音符を左から読んでみよう。|Read the notes on the sheet music from the left.',
-  starSolve:'舞台の幕の奥を調べてみて。|Look behind the stage curtain.',
-  gridSolve:'蓄音機に灯った明かりを見てみよう。|Look at the lights on the gramophone.',
-  heightSolve:'パイプオルガンの管を見比べてみよう。|Compare the pipes on the organ.',
-  dotsSolve:'踊り子のオルゴールを正面から見てみて。|Look at the front of the music box.'
- },
- 5:{
-  weave:'玄関に並んだスキー板に注目して。|Check the skis in the foyer.',
-  song:'小鳥の掛け時計を見てみよう。|Check the birds on the foyer clock.',
-  treeLock:'台所の窓から見える景色を思い出して。|Think of the view from the kitchen window.',
-  parcelsLock:'機関車の下の荷物を見てみよう。|Check the parcels below the train.',
-  chimes:'小鳥の掛け時計の針を見てみよう。|Check the hands of the bird clock.',
-  moonLock:'展望室の月の額と見比べてみて。|Compare it with the moon frieze in the loft.',
-  starry:'天窓に光る星を見てみよう。|Look at the stars in the skylight.',
-  starLock:'玄関の冬のドームを見直してみよう。|Revisit the winter dome in the foyer.'
- },
- 6:{
-  shapeLock:'入場券の反対側も見てみよう。|Inspect the other side of the ticket.',
-  gridLock:'リモコンを裏返して、電池入れの上を見てみよう。|Look just above the battery slot on the back of the remote.',
-  heightLock:'スクリーンに並ぶ建物を見比べてみて。|Compare the buildings on the screen.',
-  arrowLock:'同じ街並みの屋上をよく見てみて。|Look closely at the rooftops on the screen.',
-  starLock:'ロビーのチケット売り場の看板を調べよう。|Study the sign above the box office.',
-  dotsLock:'ソーダの瓶のラベルを見比べてみて。|Look at the labels on the soda bottles.',
-  colorLock:'装置の上の飾りに注目。ソーダの瓶を見る順番がわかるよ。|The ornament above the buttons shows the order to read the bottles in.',
-  numberLock:'上映が始まったら銀幕の舞台をもう一度見てみよう。|Look at the screen once the projector is running.'
- }
-}
+const lockTips={1:{
+ heightLock:'はがきを裏返して、絵の中の家を見比べてみて。|Compare the houses on the back of the postcard.',
+ gridLock:'仕分け棚はどこまで郵便物で埋まっているかな。|Which sorting cubbies contain mail?',
+ countLock:'花窓に咲いた花をボタンの色ごとに数えよう。|Count the flowers at the post office window by colour.',
+ flagLock:'花窓の上、風にはためいているものを見て。|Look at what’s fluttering above the flowers.',
+ birdLock:'窓辺の小鳥はどちらを向いているかな。|Which way are the birds facing?',
+ sizeLock:'窓辺の小鳥の体格を見比べてみて。|Compare the sizes of the birds on the wire.',
+ stripeLock:'岬の模型の塔を見てみよう。|Take a closer look at the towers in the cape model.',
+ lightLock:'岬の模型に明かりがついたら、家の窓を見て。|Look at the windows after lighting the cape model.'
+}}
 function gentleHint(r){
+ if(r.tip)return r.tip
  if(r.mount)return '部品を取り付ける側を拡大して、差し込める面を探そう。|Inspect the main item and find the side where the part fits.'
  if(r.type==='mix')return '持ち物を拡大して、アイテムを合成してみよう。|Inspect an item and try combining it with another.'
  if(r.type==='lock')return lockTips[stage]?.[r.id]||'入力装置に合う手掛かりを探そう。|Look for a clue that matches this control.'
@@ -250,8 +171,9 @@ function hintDetail(r,solution){
 }
 function hints(){
  const r=nextHint()
- if(!r){popup('ヒント|Hints','出口の扉をタップしよう。|Tap the exit door.');return}
+ if(!r){popup('ヒント|Hints','出口の扉をタップしよう。|Tap the exit door.');action('戻る|Back');return}
  popup('ヒントを見ますか？|Need a hand?')
  btn(dialog,'option','ヒントを見る|Show hint',()=>hintDetail(r,false))
  btn(dialog,'option','答えを見る|Show solution',()=>hintDetail(r,true))
+ action('戻る|Back')
 }

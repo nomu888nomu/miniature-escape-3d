@@ -160,44 +160,20 @@ function door(i,id,x,left,color){
  for(let j of [-1,1])for(let y of [1,2.911]){
  rim(leaf,0,y===1?1:2.884,.074,1.87,1.539,.055,.064,linen)
  B(leaf,color,j*.444,y,.101,.81,1.351,.093,.044)}
-  // Distinct door panels, by collection.
- let crown=G(leaf,0,2.886,.18)
- if(stage===6){
-  D(crown,0x1d314a,0,0,0,.671,.064);ring(crown,brass,0,0,.05,.64,.04)
-  D(crown,cream,-.105,.059,.06,.408,.04);D(crown,0x1d314a,.024,.15,.105,.355,.062)
-  polygon(crown,g,.267,-.105,.161,.156,4);polygon(crown,iv,.1,.257,.16,.085,4)
-  for(let j=-2;j<=2;j++){let b=G(leaf,j*.263,1,.188);B(b,brass,0,0,0,.037,1.108-.164*Math.abs(j),.052);B(b,cream,0,0,.036,.098,.098,.034).rotation.z=pi/4}
- }else if(stage===3){
-  D(crown,0x194457,0,0,0,.673,.064)
-  ring(crown,brass,0,0,.065,.609,.079)
-  D(crown,0x72c3d5,0,0,.07,.528,.05)
-  for(let m=0;m<8;m++)A(crown,white,.615*Math.sin(m*pi/4),.615*Math.cos(m*pi/4),.137,.026)
-  for(let j of [-1,1])B(crown,0xbce6df,j*.204,.052,.105,.068,.544,.014).rotation.z=-.515
-  for(let j of [0,1,2])B(leaf,steel,0,.683+j*.133,.172,1.205,.046,.063)
- }else if(stage===5){
-  B(crown,0x7ca6bf,0,0,0,1.408,1.223,.092)
-  for(let j of [-1,1]){A(crown,white,j*.329,-.426,.049,.382,.183,.049)
-   solid(crown,sage,[[-.2,0],[0,.699],[.2,0]],j*.37,-.473,.06)}
-  rim(crown,0,0,.097,1.528,1.329,.108,.116,oak)
-  B(crown,linen,0,0,.129,1.451,.058,.098);B(crown,linen,0,0,.129,.06,1.251,.099)
-  for(let j of [-1,1])B(leaf,oak,0,1,.188,1.711,.119,.076).rotation.z=j*.639
- }else if(stage===4){
-  ring(crown,brass,0,0,.026,.564,.047)
-  for(let j of [-1,0,1]){
-   A(crown,g,.233*j-.072,-.197+.067*j,.094,.119,.087,.05)
-   B(crown,g,.233*j,-.001+.067*j,.085,.047,.421,.056)}
-  B(crown,g,0,.212,.084,.527,.087,.061).rotation.z=.279
- }else if(stage===2){
-  ring(crown,oak,0,0,.04,.573,.075);D(crown,linen,0,0,.023,.541,.057)
-  bloom(crown,0,0,.113,.372,berry,7)
-  for(let j=0;j<18;j++)B(crown,sage,.461*Math.sin(j*pi/9),.461*Math.cos(j*pi/9),.083,.095,.03,.028).rotation.z=-j*pi/9
+ const crown=G(leaf,0,2.89,.182)
+ D(crown,0x1e5961,0,0,0,.677,.078);ring(crown,brass,0,0,.064,.645,.044)
+ if(i===0){
+  B(crown,linen,0,0,.081,.901,.573,.044)
+  solid(crown,sand,[[-.445,.275],[0,-.089],[.445,.275]],0,0,.107,.023)
+  D(crown,berry,0,-.057,.142,.088,.04)
+ }else if(i===1){
+  for(const d of [-1,1])ring(crown,brass,d*.21,.14,.116,.204,.048)
+  B(crown,brass,0,-.17,.141,.1,.491,.062);B(crown,g,.072,-.363,.16,.206,.073,.062)
  }else{
-  for(let j of [-1,1]){
-   let stalk=G(crown,0,-.462,.088);stalk.rotation.z=j*.324
-   B(stalk,g,0,.324,0,.029,.856,.03)
-   for(let k=0;k<4;k++)for(let s of [-1,1])A(stalk,brass,s*.071,.357+k*.148,.022,.057,.119,.027).rotation.z=-s*.61}
+  for(let j=-1;j<=1;j++)A(crown,linen,.242*j,-.11,.088,.219,j?.16:.277,.081)
+  D(crown,lemon,.172,.216,.052,.207,.042)
  }
- for(let y of [.6,3.287])C(leaf,g,-1.05,y,.081,.06,.379)
+ for(let j=-2;j<=2;j++)B(leaf,linen,j*.293,1,.162,.018,1.316,.03)
  let lock=part(leaf,id+'Lock',.72,1.928,.211)
  B(lock,g,0,0,0,.314,.622,.083,.039);A(lock,wal,0,.14,.094,.117)
  let hole=G(lock);{D(hole,coal,0,-.072,.056,.068,.04);B(hole,coal,0,-.146,.058,.07,.136,.034)}
@@ -236,7 +212,7 @@ function keypad(at,id,parent,x,y,z,kind,answer,width,height,custom){
  for(let k=0;k<(custom.count||{grid:2,dial:6,star:3,dots:5,number:10}[kind]||4);k++){
  let v=G(a)
  if(kind!=='color')B(v,kind==='grid'?wal:iv,0,0,0,dx-.029,dy-.031,.118,.036)
- if(custom.drawKey)custom.drawKey(v,k,r);else glyph(v,kind,k,r);hitbox(v,0,0,.076,dx-.002,dy-.002)}
+ if(custom.drawKey)custom.drawKey(v,k,r,j);else glyph(v,kind,k,r);hitbox(v,0,0,.076,dx-.002,dy-.002)}
  }
 
  locks[id]={kind,list,answer,p}
@@ -273,19 +249,9 @@ function chest(at,p,w,d,c,kind,answer){
  for(let s of [-1,1])D(a,brass,s*.238,.302,d/2+.111,.061)
  line(a,g,[[-.238,.302,d/2+.111],[-.182,.302,d/2+.289],[.182,.302,d/2+.289],[.238,.302,d/2+.111]],.043)
  hitbox(a,0,.299,d/2+.139,w-.331,.586)
-  // Fittings reflect the use of each cabinet.
- if(stage===3){
-  for(let j of [-1,1]){
-   B(p,steel,j*(w/2-.056),1.034,d/2+.032,.097,1.386,.07)
-   for(let k of [0,1])B(a,steel,j*(w*.321),.266+k*.097,d/2+.091,.344,.036,.021)}
- }else if(stage===5){
-  for(let i=0;i<2;i++)for(let j of [-1,1]){
-    B(a,wal,j*(w/2-.385),.139+i*.306,d/2+.091,.274,.054,.056)
-    B(a,wal,j*(w/2-.267),.172+i*.236,d/2+.091,.052,.118,.056)}
- }else if(stage===2){
-  for(let j of [-1,1])bloom(a,j*(w/2-.499),.29,d/2+.091,.137,linen,6)
- }else if(stage===1){
-  for(let i of [-1,1])for(let j=0;j<4;j++)A(a,sand,i*(w/2-.377-j*.083),.29,d/2+.086,.041,.094,.027).rotation.z=.654*i
+ for(let j of [-1,1]){
+  let x=j*(w*.5-.469)
+  for(let m=0;m<3;m++)B(a,brass,x+j*m*.048,.214+m*.092,d/2+.093,.29-.054*m,.034,.037,.015)
  }
  S[at].offset=.51;togglePart(a,'position','z',0,d*.977,kind)
  return a}

@@ -3,188 +3,115 @@ const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 const url = process.env.GAME_URL || require('node:url').pathToFileURL(require('node:path').join(__dirname, 'index.html')).href
 
-async function checkTouch(p) {
-
-const button=(name)=>p.getByRole('button',{name,exact:true}).first().tap()
-const canvasTap=async id=>{
- const [x,y]=await p.evaluate(id=>{
- draw()
- let obj=S[id]?.p||P[id],box=new T.Box3().setFromObject(obj),base=box.getCenter(new T.Vector3()).project(cam)
- const rect=cv.getBoundingClientRect()
- for(let i=0;i<800;i++){
-  let r=.018*Math.sqrt(i),x=base.x+Math.sin(i*2.4)*r,y=base.y+Math.cos(i*2.4)*r
-  let h=rayPick(x,y)
-  if(h&&h.ids.includes(id)&&(id!=='cashTray'||(!h.pick&&h.flip==='cashTray'&&!h.pad)))return [rect.left+rect.width*(1+x)/2,rect.top+rect.height*(1-y)/2]
+async function testPostalUi(p){
+ const tap=label=>p.getByRole('button',{name:label,exact:true}).first().tap()
+ const item=(key,where='footer')=>p.locator(where+' [data-item="'+key+'"]').tap()
+ const close=async()=>{
+  assert.equal(await p.locator('dialog > button.round').count(),0)
+  await p.locator('dialog .again').tap()
+  assert(await p.evaluate(()=>!dialog.open&&!preview&&!other&&!sel&&!document.querySelector('footer .chosen')&&ledger.saves[1].sel===''))
  }
- throw Error(id)
- },id)
- await p.touchscreen.tap(x,y)
- await p.waitForFunction(()=>!raf&&!busy)
-}
-await button('ステージ選択')
-await p.waitForFunction(()=>[...document.images].every(t=>t.complete&&t.naturalWidth>0))
-await button('焼きたてパンの店')
-await canvasTap('glass')
-assert.equal(await p.locator('.location').textContent(),'パンの売場>ひさしの窓')
-await canvasTap('jug')
-await button('右に裏返す')
-assert(await p.evaluate(()=>spin===pi&&preview==='jug'))
-await button('左に裏返す')
-await button('閉じる')
-await button('戻る')
-await canvasTap('cash');await canvasTap('colorLock')
-await canvasTap('colorLock#0')
-assert(await p.evaluate(()=>f.$codes.colorLock[0]===1))
-await button('ヒント');await button('答えを見る');await p.locator('canvas.hint-picture').waitFor();await button('閉じる')
-await button('設定');await button('言語　日本語');await button('Close')
-await button('Stages');await button('Music at Dusk')
-await button('Stages')
-await p.reload()
-await button('Continue')
-assert.equal(await p.evaluate(()=>stage),4)
-await button('Stages');await button('The Little Bakery')
-assert(await p.evaluate(()=>view===''&&f.jug&&f.$codes.colorLock[0]===1))
-await canvasTap('cash');await canvasTap('colorLock')
-for(let j of [0,2,3,3,3])await canvasTap('colorLock#'+j)
-assert(await p.evaluate(()=>!zoom&&f.colorLock&&temp.cashTray))
-let before=await p.evaluate(()=>cam.position.toArray())
-await canvasTap('cashTray')
-assert(await p.evaluate(()=>!temp.cashTray))
-assert.deepEqual(await p.evaluate(()=>cam.position.toArray()),before)
-await canvasTap('colorLock');assert(await p.evaluate(()=>!zoom))
-await canvasTap('cashTray');await button('Back');assert(await p.evaluate(()=>!temp.cashTray))
-await canvasTap('cash');await canvasTap('cashTray')
-await canvasTap('shopKey');await button('Close');await button('Back')
-await canvasTap('toKitchen');await canvasTap('toKitchenLock')
-assert(await p.evaluate(()=>roomIndex===1))
-await button('Back')
-assert(await p.evaluate(()=>roomIndex===0))
-await button('Settings');await button('Restart');await button('Cancel')
-assert(await p.evaluate(()=>f.jug))
-await button('Settings');await button('Restart');await p.locator('dialog .play').tap()
-assert(await p.evaluate(()=>!f.jug&&Object.keys(ledger.saves).length===2))
-console.log('Touch, flip, hints, switch language and stage, resume, input, drawer, room transition, restart OK')
-
-}
-
-async function checkGuide(p) {
- await p.evaluate(()=>{ledger.lang=0;loadStage(1,false)})
- const tapPart=async id=>{
-  const point=await p.evaluate(id=>{
+ const partTap=async id=>{
+  let xy=await p.evaluate(id=>{
    draw()
-   const bounds=cv.getBoundingClientRect()
-   const pt=new T.Box3().setFromObject(P[id]).getCenter(new T.Vector3()).project(cam)
-   for(let n=0;n<540;n++){
-    const r=Math.sqrt(n)*.016, x=pt.x+r*Math.cos(n*2.4),y=pt.y+r*Math.sin(n*2.4)
-    if(Math.abs(x)>.99||Math.abs(y)>.99)continue
-    if(rayPick(x,y)?.ids.includes(id))return [bounds.left+(1+x)*bounds.width/2,bounds.top+(1-y)*bounds.height/2]
+   let q=S[id]?.p||P[id],rect=cv.getBoundingClientRect(),c=new T.Box3().setFromObject(q).getCenter(new T.Vector3()).project(cam)
+   for(let j=0;j<700;j++){
+    const r=Math.sqrt(j)*.016,x=c.x+Math.cos(j*2.4)*r,y=c.y+Math.sin(j*2.4)*r
+    if(Math.abs(x)<.99&&Math.abs(y)<.99&&rayPick(x,y)?.ids.includes(id))return [rect.left+(x+1)*.5*rect.width,rect.top+(1-y)*.5*rect.height]
    }
-   throw Error('Cannot reach '+id)
+   throw Error('Missing part '+id)
   },id)
-  await p.touchscreen.tap(...point)
+  await p.touchscreen.tap(...xy)
   await p.waitForFunction(()=>!raf&&!busy)
  }
- const speech=()=>p.locator('footer .bubble').textContent()
- await p.evaluate(()=>{
-  roomIndex=1
-  for(const id of ['jug','cloth','scoop','butterPat','yeast','paddle','pot','woodBundle','spark','flour']) f[id]=true
-  look('mixer')
- })
- await p.locator('footer [data-item="butterPat"]').tap()
- await tapPart('bowl')
- assert.match(await speech(),/小麦粉/)
- assert(await p.evaluate(()=>!f.addButter&&sel==='butterPat'))
- await p.evaluate(()=>{f.addFlour=true;sync()})
- await tapPart('bowl')
- assert.match(await speech(),/イースト液/)
- await p.evaluate(()=>{f.addLiquid=true;sync()})
- await tapPart('bowl')
- assert(await p.evaluate(()=>f.addButter&&!sel))
+ await p.evaluate(()=>localStorage.setItem('littleRooms.v1',JSON.stringify({saves:{1:{f:{flour:true}},6:{f:{ticket:true}}},won:{1:true}})))
+ await p.reload()
+ assert(await p.evaluate(()=>!ledger.won[1]&&!ledger.saves[1]))
+ await tap('ステージ選択')
+ assert.equal(await p.locator('.stageCard').count(),1)
+ await p.waitForFunction(()=>document.querySelector('.thumbnail img').naturalWidth>0)
+ await tap('そよ風の郵便局')
+ await partTap('parcel');await partTap('card')
+ await tap('左に裏返す')
+ assert(await p.evaluate(()=>backFacing()&&preview==='card'))
+ await close()
+ await item('card');await item('card');await close()
+ await item('card');await tap('戻る');await partTap('pass');await partTap('passLock')
+ assert(await p.evaluate(()=>!f.firstPass&&inventory().includes('card')&&nextHint().id==='heightLock'))
+ await item('card');await p.keyboard.press('Escape')
+ await p.waitForFunction(()=>!sel&&!dialog.open)
+ await p.reload()
+ await tap('続きから')
+ assert(await p.evaluate(()=>!sel&&!f.heightLock&&inventory().includes('card')&&roomIndex===0))
+ await partTap('sorter');await partTap('heightLock')
+ for(const i of [0,1,1,1,3,3])await partTap('heightLock#'+i)
+ await partTap('stamp');await close()
+ await item('stamp');await item('stamp')
+ await item('card','dialog');await p.locator('dialog canvas').tap()
+ assert(await p.evaluate(()=>!f.stamped&&preview==='stamp'&&inventory().includes('card')))
+ await close()
+ await item('card');await item('card');await tap('右に裏返す')
+ await item('stamp','dialog');await p.locator('dialog canvas').tap()
+ assert(await p.evaluate(()=>!f.stamped&&backFacing()))
+ await tap('右に裏返す');await item('stamp','dialog');await p.locator('dialog canvas').tap()
+ await p.waitForFunction(()=>!busy&&preview==='stamped')
+ await close()
+ await item('stamped');await tap('戻る');await partTap('pass');await partTap('passLock')
+ assert(await p.evaluate(()=>!f.firstPass&&inventory().includes('stamped')&&!inventory().includes('card')))
+ await tap('ヒント');await tap('ヒントを見る');await tap('答えを見る');await tap('閉じる')
+ await p.evaluate(()=>{loadStage(1,false);f.lantern=f.cell=true;look()})
+ await item('lantern');await item('lantern');await item('cell','dialog')
+ await p.locator('dialog canvas').tap()
+ assert(await p.evaluate(()=>!f.workingLamp))
+ await tap('左に裏返す');await item('cell','dialog');await p.locator('dialog canvas').tap()
+ await p.waitForFunction(()=>!busy&&preview==='workingLamp'&&backFacing())
+ await close()
+ await p.evaluate(()=>{loadStage(1,false);for(let id of ['inkBottle','card','grip','lantern','cell','buckleTool','winder','scissors','propeller'])f[id]=true;sync()})
  await p.locator('footer .next').tap()
  assert.equal(await p.locator('footer .inv').getAttribute('data-page'),'1')
- await p.locator('footer .prev').tap()
- await p.locator('footer [data-item="scoop"]').tap()
- await p.locator('footer [data-item="scoop"]').tap()
- await p.locator('dialog .next').tap()
- await p.locator('dialog [data-item="pot"]').tap()
- await p.locator('dialog canvas').tap()
- await p.waitForFunction(()=>!busy&&preview==='jam')
- await p.locator('dialog .round[aria-label="閉じる"]').tap()
- await p.evaluate(()=>{loadStage(2,false);roomIndex=1;look('sew')})
- await tapPart('motor')
- assert.match(await speech(),/針/)
- await p.evaluate(()=>{f.installed=f.reelIn=true;sync()})
- await tapPart('motor')
- assert.match(await speech(),/はずみ車/)
- await p.evaluate(()=>{f.fixedWheel=true;sync()})
- await tapPart('motor')
- assert.match(await speech(),/布/)
- await p.evaluate(()=>{
-  loadStage(1,false)
-  for(const r of steps){f[r.id]=true;if(r.id==='yeast')break}
-  if(nextHint()?.id!=='bakeRoom')throw Error('Premature combination')
-  for(const r of steps){f[r.id]=true;if(r.id==='addFlour')break}
-  f.culture=false
-  if(nextHint()?.id!=='culture')throw Error('Missing yeast combination')
-  look()
- })
- await p.getByRole('button',{name:'ヒント',exact:true}).tap()
- await p.getByRole('button',{name:'ヒントを見る',exact:true}).tap()
- assert.equal(await p.locator('.hint-place').textContent(),'アイテムの合成')
- await p.locator('.hint-actions .again').tap()
- assert.match(await p.locator('dialog .bubble').textContent(),/イースト/)
- await p.locator('.hint-actions .play').tap()
- console.log('Mixer, sewing machine, inventory pages, combination hints OK')
+ await tap('設定');await tap('言語　日本語');await tap('Back');await tap('Stages');await tap('Breezy Post Office')
+ assert(await p.evaluate(()=>stage===1&&ledger.lang===1))
+ await tap('Settings');await tap('Restart');await tap('Cancel')
+ assert(await p.evaluate(()=>f.card))
+ await tap('Settings');await tap('Restart');await p.locator('dialog .play').tap()
+ assert(await p.evaluate(()=>!f.card&&inventory().length===0))
+ console.log('PASS single stage, saves, early post attempts, hands-free return, both faces, touch input, hints, language, restart')
 }
 
-async function checkCinema(p){
- const close=async()=>{await p.locator('dialog .again').tap();await p.waitForFunction(()=>!preview)}
- const rack=id=>p.locator('dialog [data-item="'+id+'"]').tap()
- const flip=()=>p.locator('dialog .examine button:last-child').tap()
- const footerItem=id=>p.locator('footer [data-item="'+id+'"]').tap()
- const apply=()=>p.locator('dialog .model canvas').tap()
- const open=async id=>{await footerItem(id);await footerItem(id)}
- const untouched=async()=>assert(await p.evaluate(()=>!f.controller&&inventory().includes('remote')&&inventory().includes('cell')))
- await p.evaluate(()=>{ledger.lang=0;list()})
- await p.getByRole('button',{name:'月夜の映画館',exact:true}).tap()
- await p.evaluate(async()=>{
-  f.ticket=true;sel='ticket';look('entry')
-  await hit({at:'entry',ids:['entryLock']})
+// A mix or use may never consume the clue for an unsolved step.
+// Explore legal orders, including early solutions independent of hints.
+async function testOrders(p){
+ const result=await p.evaluate(()=>{
+  loadStage(1,false)
+  let seed=5135
+  const random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296)
+  const paths=180
+  const doorsInOrder=steps.filter(s=>s.type==='go')
+  for(let game=0;game<paths;game++){
+   f={$codes:{}}
+   for(let n=0;n<steps.length;n++){
+    const inv=inventory(),advice=nextHint()
+    if(!advice)throw Error('No hint on path '+game+' at '+n)
+    const readySteps=steps.filter(r=>!f[r.id]&&r.need.every(id=>f[id])&&
+     (!r.open||!motions[r.open].requires||f[motions[r.open].requires])&&
+     (!r.tool||inv.includes(r.tool))&&(!r.pair||r.pair.every(id=>inv.includes(id)))&&
+     (r.type==='mix'||!S[r.at].i||f[doorsInOrder[S[r.at].i-1].id]))
+    if(!readySteps.includes(advice))throw Error('Next hint is unavailable: '+advice.id)
+    const r=n>game%steps.length?advice:readySteps[Math.floor(random()*readySteps.length)]
+    for(const c of steps.filter(c=>c.clueItem&&!f[c.id])){
+     if(c.clueItem===r.tool||r.pair?.includes(c.clueItem))throw Error('Early clue consumption: '+c.id)
+    }
+    f[r.id]=true
+    if(f.firstPass&&!f.heightLock)throw Error('Posted before solving the card')
+    if(f.escaped)break
+   }
+   if(!f.escaped)throw Error('Path stalled')
+  }
+  return paths
  })
- assert(await p.evaluate(()=>roomIndex===1&&f.entryPass&&inventory().includes('ticket')&&nextHint().id==='shapeLock'))
- await open('ticket');await flip()
- assert(await p.evaluate(()=>preview==='ticket'&&backFacing()))
- await close()
- await p.evaluate(()=>{
-  f.shapeLock=f.remote=f.gridLock=f.cell=true;sel='';sync()
-  if(inventory().includes('ticket')||nextHint().id!=='controller')throw Error('Ticket or hint progression')
- })
- await p.reload();await p.getByRole('button',{name:'続きから',exact:true}).tap()
- assert(await p.evaluate(()=>stage===6&&roomIndex===1))
- await open('cell');await rack('remote');await apply()
- assert.match(await p.locator('dialog .bubble').textContent(),/取り付ける先/)
- await untouched();await flip();await apply();await untouched();await close()
- await open('remote');await rack('cell');await apply()
- assert.match(await p.locator('dialog .bubble').textContent(),/この面/)
- await untouched();await flip()
- assert(await p.evaluate(()=>backFacing()&&!other))
- await rack('cell');await flip();await apply();await untouched()
- await p.locator('dialog .examine button:first-child').tap()
- await rack('cell');await apply()
- await p.waitForFunction(()=>!busy&&preview==='controller')
- assert(await p.evaluate(()=>backFacing()&&inventory().includes('controller')&&!inventory().includes('cell')&&!inventory().includes('remote')))
- await close()
- await p.evaluate(()=>{
-  if(nextHint()?.id!=='openCurtain')throw Error('Wrong post-combination hint')
-  loadStage(6,false);roomIndex=0;f.tin=f.opener=true;look('corn')
-  sel='tin';hit({at:view,ids:['hopper']})
- })
- assert.match(await p.locator('footer .bubble').textContent(),/缶のふた/)
- await open('opener');await flip();await rack('tin');await apply()
- await p.waitForFunction(()=>!busy&&preview==='kernels')
- await close()
- console.log('Cinema ticket reuse, saved clues, main item, face, mount, symmetric mix and elf feedback OK')
+ console.log('PASS',result,'mixed-order paths with all clues retained until solved')
 }
+
 
 // Check the real 3D ray targets. --quick omits redraws and waiting for effects.
 async function main() {
@@ -194,12 +121,12 @@ async function main() {
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
   p.on('response',r=>{if(!r.ok() && r.status()!==304)errors.push([r.status(),r.url()])})
-  await p.goto(url)
-  await checkTouch(p)
-  await checkGuide(p)
-  await checkCinema(p)
+  p.setDefaultTimeout(7000)
+  await p.goto(url,{timeout:30000})
+  await testPostalUi(p)
+  await testOrders(p)
   await p.setViewportSize({width:390,height:844})
-  for (let k=1;k<=6;k++) {
+  for (let k=1;k<=1;k++) {
    for (const done of [false,true]) {
     const near=await p.evaluate(async ([k,done])=>{
      // Draw one object group at a time. Flag separations <= 3 pixels at a 364px-wide view.
@@ -243,7 +170,7 @@ async function main() {
   }
   for(const reverse of [false,true]) {
    if(reverse)await p.setViewportSize({width:667,height:320})
-   for(let k=1;k<=6;k++) {
+   for(let k=1;k<=1;k++) {
     const result=await p.evaluate(async ([k,fast,reverse])=>{
      async function solveAll(k,fast,reverse){
  if(dialog.open)dialog.close()
@@ -287,7 +214,7 @@ async function main() {
    if(roomIndex!==prev+1)err('transfer')
   }
   await tap(S[at].p,h=>h.at===at,at)}
- function dismiss(){dialog.close();preview=other=''}
+
  try{
   loadStage(k,false)
   const path=steps.slice()
@@ -333,7 +260,8 @@ async function main() {
    if(!f[r.id])err('no progress')
    if(r.type==='pick'||r.type==='mix'){
     if(preview!==r.id)err('missing pop')
-    dismiss()
+    dialog.querySelector('.again').click()
+    if(sel||preview||other)err('item still held')
    }
   }
   if(mode!=='end')err('no exit')
@@ -348,7 +276,7 @@ async function main() {
    }
   }
   await p.reload()
-  assert.equal(await p.evaluate(()=>Object.keys(ledger.won).length),6)
+  assert.equal(await p.evaluate(()=>Object.keys(ledger.won).length),1)
   assert.deepEqual(errors,[])
  } finally { await browser.close() }
 }

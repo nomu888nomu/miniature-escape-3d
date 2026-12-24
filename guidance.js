@@ -2,13 +2,7 @@
 
 // These are dependencies of the walkthrough, not additional locks. The player can
 // still solve a puzzle early. Once solved, we no longer need to reveal its clue.
-const clueRequirements = {
-  1: {gridLock:'wipeTill', shapeLock:'scrub', starLock:'slip'},
-  2: {dropLock:'wash', quiltLock:'unwrapped', patchLock:'unwrapped', buttonLock:'dusted',
-      hangCharm:'fixedHook', weatherLock:'sunny'},
-  5: {moonLock:'toLoft'},
-  6: {shapeLock:'ticket',gridLock:'remote',heightLock:'openCurtain',arrowLock:'openCurtain',numberLock:'projected'}
-}
+const clueRequirements = {1:{birdLock:'fed',sizeLock:'fed',lightLock:'lit',stripeLock:'loftPass'}}
 
 function nextHint() {
   // Trace back from the exit through the room doors and the tools still needed.
@@ -21,7 +15,7 @@ function nextHint() {
   function trace(s) {
     if(!s || f[s.id] || missing.has(s.id))return
     const prevDoor = s.type==='mix' ? null : route[S[s.at].i-1]
-    const prereqs = [...s.need, s.tool, ...(s.pair||[]), motions[s.open]?.requires,
+    const prereqs = [...s.need, s.tool, s.clueItem, ...(s.pair||[]), motions[s.open]?.requires,
       clueRequirements[stage]?.[s.id], prevDoor?.id]
     const pending = prereqs.filter(id=>id && !f[id])
     missing.set(s.id,pending)
@@ -33,7 +27,7 @@ function nextHint() {
   const readySteps = steps.filter(s=>missing.get(s.id)?.length===0 &&
     (!s.tool || available.has(s.tool)) && (!s.pair || s.pair.every(id=>available.has(id))))
   // Recommend a combination only when the next use (or chained combination)
-  // can follow it immediately. For example, prepare flour before mixing yeast.
+  // can follow it immediately. Prefer a tool that can be used right away.
   function useful(s) {
     if(s.type!=='mix')return true
     return steps.some(next=>{
