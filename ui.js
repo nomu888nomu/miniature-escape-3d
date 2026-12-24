@@ -1,6 +1,6 @@
 'use strict'
-const storageKey='littleRooms.v1', dialog=$('dialog'), titles=['小さな部屋の脱出コレクション|Little Rooms','焼きたてパンの店|The Little Bakery','雨の日の手芸屋さん|Rainy Day Sewing Shop','海辺の小さな水族館|Seaside Aquarium','夕暮れの音楽教室|Music at Dusk','雪山の山小屋|Snowbound Lodge']
-const palettes=['#c0e0da','#f6d4a1','#e2cce4','#a2d9dc','#f6bc9c','#bed6e7']
+const storageKey='littleRooms.v1', dialog=$('dialog'), titles=['小さな部屋の脱出コレクション|Little Rooms','焼きたてパンの店|The Little Bakery','雨の日の手芸屋さん|Rainy Day Sewing Shop','海辺の小さな水族館|Seaside Aquarium','夕暮れの音楽教室|Music at Dusk','雪山の山小屋|Snowbound Lodge','月夜の映画館|Moonlight Cinema']
+const palettes=['#c0e0da','#f6d4a1','#e2cce4','#a2d9dc','#f6bc9c','#bed6e7','#ffdfb1']
 let mode='home',ledger={lang:0,bgm:2,sfx:3,saves:{},won:{}},canSave=true
 try{Object.assign(ledger,JSON.parse(localStorage.getItem(storageKey)||'{}'))}catch{canSave=false}
 const tr=x=>String(x||'').split('|')[ledger.lang]||String(x||'').split('|')[0]
@@ -34,7 +34,7 @@ function home(){
  if(mode==='play')save()
  resetScene();stage=0;screenMode('home');music(0);buildArt(0)
  const h=tag(header,'div','hero','<small>MINIATURE ESCAPES</small><h1>'+tr('小さな部屋の<br>脱出コレクション|Little Rooms')+'</h1>')
- if(ledger.lang)tag(h,'span','subtitle','Five miniature worlds to escape')
+ if(ledger.lang)tag(h,'span','subtitle','Six miniature worlds to escape')
  round(header,'gear','設定|Settings',settings)
  const last=Object.keys(ledger.saves).sort((a,b)=>ledger.saves[b].time-ledger.saves[a].time)[0]
  if(last)btn(nav,'primary resume','続きから|Continue',()=>loadStage(+last),svg('key')+'<span>'+tr('続きから|Continue')+'<em>'+tr(titles[last])+'</em></span>'+svg('next'))
@@ -50,9 +50,9 @@ function list(){
  if(mode==='play')save()
  resetScene();stage=0;screenMode('list');music(0)
  round(header,'home','タイトル|Home',home)
- tag(header,'div','title','<small>STAGES　'+Object.keys(ledger.won).length+' / 5</small><h2>'+tr('ステージ選択|Choose a stage')+'</h2>')
+ tag(header,'div','title','<small>STAGES　'+Object.keys(ledger.won).length+' / '+(titles.length-1)+'</small><h2>'+tr('ステージ選択|Choose a stage')+'</h2>')
  round(header,'gear','設定|Settings',settings)
- for(let k=1;k<=5;k++){
+ for(let k=1;k<titles.length;k++){
  const prog=ledger.saves[k],card=tag(selection,'article','stageCard')
  card.style.setProperty('--accent',palettes[k])
  let thumb=btn(card,'thumbnail',titles[k],()=>loadStage(k),'<img src="'+thumbSrc(k)+'" alt=""><b>0'+k+'</b>')
@@ -91,7 +91,7 @@ function settings(){
  btn(dialog,'again','遊び方|How to play',tutorial)
  if(mode==='play')btn(dialog,'again','最初から|Restart',()=>restartConfirm(stage))}
 function tutorial(){
- popup('遊び方|How to play','家具をタップして近づき、装置や手掛かりをもう一度タップして正面から調べます。<br><br>道具は持ち物欄で選び、使う場所をタップ。選んだ道具をもう一度押すと、裏面も見られます。持ち物が増えたら両端のボタンでページを切り替えます。合成するときは下で別の道具を選び、大きな模型をタップします。<br><br>「戻る」で前の視点や部屋へ。長押しすると最初の部屋へ戻ります。進行はこのブラウザに自動保存されます。|Tap furniture to move closer. Tap a control or clue again for a straight-on view.<br><br>Select an item, then tap where it belongs. Tap the selected item again to inspect and flip it. Use the arrows at either end to change pages. To combine items, select a second item below and tap the large model.<br><br>Tap Back to return one step, or hold it to return to the first room. Progress saves automatically in this browser.')
+ popup('遊び方|How to play','家具をタップして近づき、装置や手掛かりをもう一度タップして正面から調べます。<br><br>道具は持ち物欄で選び、使う場所をタップ。選んだ道具をもう一度押すと、裏面も見られます。持ち物が増えたら両端のボタンでページを切り替えます。合成は、下で別の道具を選んで大きな模型をタップ。取り付ける場所があるときは、先にその面を見せてね。<br><br>「戻る」で前の視点や部屋へ。長押しすると最初の部屋へ戻ります。進行はこのブラウザに自動保存されます。|Tap furniture to move closer. Tap a control or clue again for a straight-on view.<br><br>Select an item, then tap where it belongs. Tap the selected item again to inspect and flip it. Use the arrows at either end to change pages. To combine items, select a second item below and tap the large model. For fitted parts, expose the correct side of the main item first.<br><br>Tap Back to return one step, or hold it to return to the first room. Progress saves automatically in this browser.')
  action('閉じる|Close')}
 dialog.onclose=()=>{if(!dialog.open)preview=other=''}
 dialog.oncancel=e=>{if(busy)e.preventDefault()}

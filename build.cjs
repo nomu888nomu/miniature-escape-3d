@@ -2,7 +2,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const read = (name, encoding = 'utf8') => fs.readFileSync(path.join(__dirname, name), encoding)
-const previews = Array.from({length: 5}, (_, i) =>
+const previews = Array.from({length: 6}, (_, i) =>
   'data:image/webp;base64,' + read('room' + (i+1) + '.webp', 'base64'))
 const output = path.resolve(process.argv[2] || 'little-rooms.html')
 if (output === path.resolve(__dirname,'index.html')) throw Error('Please choose a different output path')

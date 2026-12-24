@@ -36,7 +36,9 @@ const roomLines=[
  ['雪の山って、静かだね。|The snowy mountains are so quiet.',
   'あったかい飲み物がほしいな。|I could go for a hot drink.',
   '木のいい香りがするね。|I love the smell of wood.',
-  'こんな夜は、ずっと起きていたいな。|I could stay up all night here.']
+  'こんな夜は、ずっと起きていたいな。|I could stay up all night here.'],
+ ['上映まで、まだ少し時間がありそうね。|We have a little time before the show.',
+  'どんな映画が始まるのかな。|I wonder what we’re going to see.']
 ]
 const smallTalk=[
  {},
@@ -58,7 +60,10 @@ const smallTalk=[
  {rack:'新雪の上をすべってみたいな。|I’d love to ski on fresh snow.',
   cake:'朝ごはん、もう食べた？|Have you had breakfast yet?',
   train:'小さな駅も作ってあげたいね。|I’d love to build a little station for it.',
-  scope:'遠くまで見えそうだね。|I bet we can see a long way.'}
+  scope:'遠くまで見えそうだね。|I bet we can see a long way.'},
+ {cafe:'上映前にひと休みしようか。|Shall we take a break before the show?',corn:'甘い香りがするね。|It smells sweet in here.',
+  screen:'ここならよく見えるね。|This is a great view.',seat:'座り心地がよさそう！|What a comfy seat!',
+  reel:'大切に使われてきたんだね。|Someone’s taken good care of this.'}
 ]
 function neutralLine(){
  if(zoom)return locks[zoom]?'慌てずにいこう。|Take your time.':'ここからだと、よく見えるね。|We have a good view from here.'
@@ -135,10 +140,17 @@ function inspect(k,received=false){
  preview=k;spin=0;other=''
  popup(items[k].name);dialog.className='item-dialog'
  const row=tag(dialog,'div','examine')
- round(row,'back','左に裏返す|Flip left',()=>{spin-=pi;renderTool()})
+ round(row,'back','左に裏返す|Flip left',()=>flip(-1))
  tag(row,'div','model').append(mr.domElement)
- round(row,'next','右に裏返す|Flip right',()=>{spin+=pi;renderTool()})
+ round(row,'next','右に裏返す|Flip right',()=>flip(1))
  const rack=tag(dialog,'div','inv rack')
+ function flip(dir){
+  spin+=pi*dir;renderTool()
+  if(other&&steps.some(r=>r.mount?.base===k&&r.pair.includes(other))){
+   const page=itemPage(other);other='';tray(rack,k,pair,page)
+   sayIn(dialog,'この面に合わせたいものを選ぼう。|Select a part to fit on this side.')
+  }
+ }
  function pair(i){
   other=i===k||other===i?'':i
   tray(rack,other||k,pair,itemPage(i))
@@ -203,9 +215,20 @@ const lockTips={
   moonLock:'展望室の月の額と見比べてみて。|Compare it with the moon frieze in the loft.',
   starry:'天窓に光る星を見てみよう。|Look at the stars in the skylight.',
   starLock:'玄関の冬のドームを見直してみよう。|Revisit the winter dome in the foyer.'
+ },
+ 6:{
+  shapeLock:'入場券の反対側も見てみよう。|Inspect the other side of the ticket.',
+  gridLock:'リモコンを裏返して、電池入れの上を見てみよう。|Look just above the battery slot on the back of the remote.',
+  heightLock:'スクリーンに並ぶ建物を見比べてみて。|Compare the buildings on the screen.',
+  arrowLock:'同じ街並みの屋上をよく見てみて。|Look closely at the rooftops on the screen.',
+  starLock:'ロビーのチケット売り場の看板を調べよう。|Study the sign above the box office.',
+  dotsLock:'ソーダの瓶のラベルを見比べてみて。|Look at the labels on the soda bottles.',
+  colorLock:'装置の上の飾りに注目。ソーダの瓶を見る順番がわかるよ。|The ornament above the buttons shows the order to read the bottles in.',
+  numberLock:'上映が始まったら銀幕の舞台をもう一度見てみよう。|Look at the screen once the projector is running.'
  }
 }
 function gentleHint(r){
+ if(r.mount)return '部品を取り付ける側を拡大して、差し込める面を探そう。|Inspect the main item and find the side where the part fits.'
  if(r.type==='mix')return '持ち物を拡大して、アイテムを合成してみよう。|Inspect an item and try combining it with another.'
  if(r.type==='lock')return lockTips[stage]?.[r.id]||'入力装置に合う手掛かりを探そう。|Look for a clue that matches this control.'
  if(r.open&&!temp[r.open])return 'ここに動かせるところがあるよ。調べてみよう。|Try moving a part of this object to see what’s inside.'

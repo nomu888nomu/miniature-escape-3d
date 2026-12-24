@@ -56,7 +56,7 @@ function hintPicture(r,solution=false){
     copy.children.forEach((symbol,k)=>symbol.visible=k===Number(r.answer[i]))
    })
   }else{
-   stand.rotation.x=.21;model.rotation.set(0,-.30,0)
+   stand.rotation.x=.21;model.rotation.set(0,kind==='back'?pi-.15:-.30,0)
   }
   stand.updateMatrixWorld(true)
   const box=bounds(model),center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3())
@@ -119,8 +119,9 @@ function hintPicture(r,solution=false){
  try{
   if(mix){
    if(solution){
-    place(tools[r.pair[0]],210,290,284,'item')
-    place(tools[r.pair[1]],638,290,284,'item')
+    const base=r.mount?.base||r.pair[0]
+    place(tools[base],210,290,284,r.mount?.face==='back'?'back':'item')
+    place(tools[r.pair.find(id=>id!==base)],638,290,284,'item')
    }else{puzzlePiece(true);puzzlePiece(false)}
    oval(424,206,48,48,'#16564f')
    ctx.beginPath();ctx.moveTo(404,206);ctx.lineTo(444,206);ctx.moveTo(424,186);ctx.lineTo(424,226)

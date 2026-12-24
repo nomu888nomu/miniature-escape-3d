@@ -90,7 +90,7 @@ function buildArt(k){
   return}
 
  artFrame={span:9.1,tilt:.391,y:2.087,rot:.31,ratio:.797}
- plinth(3.239,[0,clay,plum,lagoon,wal,sky][k])
+ plinth(3.239,[0,clay,plum,lagoon,wal,sky,0x943449][k])
  let q=G(a,0,.136,0)
  if(k===1){
   C(q,oak,0,.59,0,2.181,1.094,1.762)
@@ -123,6 +123,26 @@ function buildArt(k){
   for(let j of [-1,1])for(let i=0;i<3;i++){
    let x=(1.763+i*.264)*j;line(q,i%2?lagoon:leaf,[[x,0,-.381],[x+.13,.847,-.384],[x-.11,1.601-i*.36,-.261]],.087)
    A(q,sky,j*(1.3+i*.293),2.566+.372*i,-.349,.193-.027*i)}
+ }else if(k===6){
+  // A souvenir of the evening screening.
+  const b=G(q,-.45,0,-.55),c=0x213d51
+  b.rotation.y=-.075
+  for(let x of [-1,1])for(let z of [-1,1])C(b,wal,x*.981,.245,z*.47,.161,.462)
+  B(b,c,0,1.312,0,3.078,1.856,1.428,.163)
+  rim(b,0,1.31,.707,2.797,1.588,.063,.063,g)
+  for(let i of [-1,1]){
+   const reel=G(b,.946*i,2.984,0)
+   D(reel,deep,0,0,0,.888,.36);D(reel,g,0,0,.198,.891,.064)
+   ring(reel,cream,0,0,.238,.823,.034);D(reel,wal,0,0,.248,.137)
+   for(let j=0;j<5;j++)D(reel,c,.531*Math.sin(1.257*j),.531*Math.cos(1.257*j),.236,.213,.037)
+  }
+  for(let i=0;i<5;i++)B(b,brass,-1.08+i*.148,1.31,.772,.067,.774,.044)
+  D(b,g,.433,1.312,.762,.702,.273);D(b,deep,.433,1.312,.983,.618,.29)
+  D(b,sky,.433,1.312,1.123,.479,.1);ring(b,g,.433,1.312,1.168,.528,.054)
+  A(b,white,.277,1.501,1.193,.096,.127,.023)
+  const souvenir={};cinemaItems((id,name,build)=>{souvenir[id]=build})
+  const tub=G(q,1.596,.923,.873);tub.scale.setScalar(2.032);souvenir.popcorn(tub)
+  const slip=G(q,-1.43,.621,1.38);slip.scale.setScalar(1.731);slip.rotation.set(-.461,-.105,.222);souvenir.ticket(slip)
  }else if(k===4){
   B(q,wal,0,1.42,0,3.547,1.955,1.182,.134)
   for(let j of [-1,1])C(q,wood,j*1.422,.389,.388,.147,.761)

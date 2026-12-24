@@ -52,6 +52,21 @@ function orderComment(h){
   if(view==='gong'&&on('bronze')&&holding('head','stick')&&!f.strike)
    return 'ばちは組み立ててから使おう。|Let’s put the mallet together first.'
   break
+ case 6:
+  if(view==='corn'&&on('hopper')&&sel==='tin'&&!f.kernelsIn)
+   return '缶のふたが閉まったままだね。|The tin is still sealed.'
+  if(view==='seat'&&on('holder')&&sel==='tub')
+   return '空の箱だと軽すぎるみたい。|The empty carton is too light.'
+  if(view==='screen'&&sel==='remote'&&!f.controller)
+   return '押しても反応しないね。まだ電池が入っていないよ。|Nothing happens. The remote has no battery yet.'
+  if(view==='bench'&&((on('filmLeft')&&sel==='rightEnd')||(on('filmRight')&&sel==='leftEnd')))
+   return '金の線が真ん中で合うように置きたいね。|The gold edges should meet in the middle.'
+  if(view==='reel'){
+   if(on('lensHole')&&sel==='lens')return 'このまま映すと曇っちゃうよ。|Dust on that lens would blur the picture.'
+   if(on('reelPost')&&holding('leftEnd','rightEnd'))return 'フィルムが途中で切れてるよ。|The film is in pieces.'
+   if(on('reelPost')&&holding('film','spool'))return 'リールにフィルムを巻いてから取り付けよう。|Wind the film onto the reel before mounting it.'
+  }
+  break
  case 5:
   if(view==='scope'&&on('filter')&&holding('redDisc','blueDisc')&&!f.filtered)
    return 'ガラスが一枚だと、枠の中でぐらつくね。|One pane of glass rattles in the frame.'
@@ -95,8 +110,23 @@ function orderComment(h){
  // A control or installed part has been pressed before the machine is ready.
  const act=unfinished.find(s=>s.type==='act'&&!ready(s))
  if(!act)return ''
- if(sel&&!steps.some(s=>s.at===view&&s.tool===sel))return ''
+ if(stage!==6&&sel&&!steps.some(s=>s.at===view&&s.tool===sel))return ''
  switch(act.id){
+  case 'popped':
+   if(!f.kernelsIn)return 'まだ豆が入っていないよ。|There are no kernels in the machine.'
+   if(!f.cupIn)return 'ポップコーンを受ける箱がないね。|There’s no carton to catch the popcorn.'
+   return 'コインを入れないと動かないみたい。|It needs a token to start.'
+  case 'spliced':
+   if(!f.leftIn||!f.rightIn)return 'フィルムの両端がそろっていないね。|The two ends of the film need to meet.'
+   return 'これだけだと、つなぎ目を留められないね。|There’s no tape to hold the join.'
+  case 'cranked':
+   if(!f.crankIn)return '回すための取っ手がないね。|The crank is missing.'
+   return 'フィルムが掛かっていないから、空回りするよ。|The crank spins freely without the film.'
+  case 'lampOn':
+   if(!f.lensIn)return '先にレンズをはめておこう。|Let’s fit the lens first.'
+   if(!f.loaded)return 'まだフィルムを取り付けていないよ。|There’s no film on the projector yet.'
+   return !f.crankIn?'フィルムを送る取っ手がないね。|The crank for advancing the film is missing.':'クランクでフィルムを少し送ってみよう。|Try advancing the film with the crank.'
+  case 'projected':return !f.openCurtain?'まだ幕が閉まっているね。|The curtain is still closed.':'映写機のランプが消えているよ。|The projector lamp is off.'
   case 'fill':return '水を受けるものがまだ下にないよ。|There’s nothing under the tap to catch the water.'
   case 'grind':return f.geared?'まだ挽くものが入っていないよ。|The mill is empty.':''
   case 'knead':

@@ -30,13 +30,16 @@ function loadStage(k,resume=true){
  }
  for(let [id,l] of Object.entries(locks))f.$codes[id]??=l.list.map(()=>0)
  if(!rooms[roomIndex])roomIndex=0
- bagPage=itemPage(sel);screenMode('play');music(k);sync()}
+ bagPage=itemPage(sel);screenMode('play');music(k===6?4:k);sync()}
 function save(){
  if(mode!=='play'||!stage)return
  ledger.saves[stage]={roomIndex,sel,f,time:Date.now()};persist()}
 function inventory(){
- return Object.keys(items).filter(k=>f[k]&&steps.some(r=>!f[r.id]&&(r.tool===k||r.pair?.includes(k)))||
-  f[k]&&!steps.some(r=>r.tool===k||r.pair?.includes(k)))}
+ return Object.keys(items).filter(k=>{
+  if(!f[k])return false
+  const uses=steps.filter(r=>r.tool===k||r.pair?.includes(k)||r.clueItem===k)
+  return !uses.length||uses.some(r=>!f[r.id])
+ })}
 function ready(r){return (!r.open||temp[r.open])&&r.need.every(x=>!!f[x])}
 function sync(){
  for(let [id,l] of Object.entries(locks))
@@ -61,7 +64,7 @@ function draw(){
   rooms.forEach((p,i)=>p.visible=i===roomIndex)
   for(let [id,a] of Object.entries(S))a.p.visible=!s||view===id
  }
- let rot=s?s.p.rotation.y:pi/4,along=d?rot:s?rot+(pi/4-rot)*.52:rot
+ let rot=s?s.p.rotation.y:pi/4,along=d?rot:s?s.along??(rot+(pi/4-rot)*.52):rot
  let tilt=d?d.tilt:s?s.tilt:.522,span=d?d.size:s?s.size:13.82
  let center=new T.Vector3(0,2.736,0)
  if(d){
@@ -103,22 +106,41 @@ function clearStage(){
 function gain(id){
  sel=id;bagPage=itemPage(id);elfLine='手に入ったね。|We got it.';sync();inspect(id,true);note(831,.23)}
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
+function backFacing(){return Math.abs(Math.round(spin/pi))%2===1}
 async function combine(){
  if(!preview||!other||busy)return
  let r=steps.find(a=>a.type==='mix'&&!f[a.id]&&ready(a)&&a.pair.includes(preview)&&a.pair.includes(other))
  if(!r){sayIn(dialog,'このふたつは、うまく合わないみたい。|These two don’t seem to fit together.');return deny()}
+ const mount=r.mount
+ if(mount&&preview!==mount.base){
+  sayIn(dialog,'取り付ける先のほうを拡大してみよう。|Open the item you want to fit this into first.');return deny()}
+ const rear=mount?.face==='back'
+ if(mount&&backFacing()!==rear){
+  sayIn(dialog,'この面には取り付ける場所がないね。裏返してみよう。|There’s no fitting on this side. Try flipping it over.');return deny()}
  busy=true
+ // A cleaning gesture looks the same whichever item the player opened.
+ const wiping=r.fx==='wipe'
+ if(wiping)[preview,other]=r.pair
  const a=tools[preview],add=tools[other].clone()
- add.visible=true;add.scale.setScalar(.54);add.rotation.y=.24
- spin=0;a.add(add)
- add.position.set(.289,.236,.35);renderTool();await wait(212)
- add.position.set(.095,.122,.405);renderTool();await wait(186);a.remove(add)
- f[r.id]=true;busy=false;gain(r.id)}
+ add.visible=true;add.scale.setScalar(mount?.scale??.54)
+ add.rotation.y=mount?(rear?pi:0):.24
+ spin=rear?pi:0;a.add(add)
+ if(wiping){
+  for(const dx of [-.29,.024,.317]){
+   add.position.set(dx,.09-dx*.38,.243);add.rotation.z=dx;renderTool();await wait(156)}
+ }else{
+  const [x,y,z]=mount?.position??[.095,.122,.405]
+  add.position.set(mount?x:.289,mount?y:.236,mount?z+(rear?-.32:.32):.35);renderTool();await wait(212)
+  add.position.set(x,y,z);renderTool();await wait(186)
+ }
+ a.remove(add)
+ f[r.id]=true;busy=false;gain(r.id)
+ if(rear){spin=pi;renderTool()}}
 mr.domElement.onclick=combine
 function deny(){note(165,.104)}
 async function animateUse(r,target){
  const {tool,fx}=r
- if(!tool||!fx||!['key','turn','wipe','pour','cut','hit'].includes(fx))return
+ if(!tool||!fx||!['key','turn','wipe','pour','cut','hit','ticket'].includes(fx))return
  const a=held[tool];hand.visible=a.visible=true
  const v=cam.worldToLocal(target.getWorldPosition(new T.Vector3()))
  const size=Math.min(cam.right*2,cam.top*2)*.294
@@ -127,6 +149,7 @@ async function animateUse(r,target){
  for(let j=0;j<3;j++){
   let dx=0,dy=0,rx=-.19,ry=.22,rz=0
   switch(fx){
+   case 'ticket':dx=-.19;dy=-.13+.13*j;rx=-.88;ry=.13;break
    case 'wipe':dx=(j-1)*.67;dy=j*.075;rz=.22*j;break
    case 'pour':dy=.394;dx=.233;rz=j*.647;break
    case 'cut':dx=(j-1)*.34;rz=.3*(j%2);break

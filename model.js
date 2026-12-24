@@ -162,7 +162,12 @@ function door(i,id,x,left,color){
  B(leaf,color,j*.444,y,.101,.81,1.351,.093,.044)}
   // Distinct door panels, by collection.
  let crown=G(leaf,0,2.886,.18)
- if(stage===3){
+ if(stage===6){
+  D(crown,0x1d314a,0,0,0,.671,.064);ring(crown,brass,0,0,.05,.64,.04)
+  D(crown,cream,-.105,.059,.06,.408,.04);D(crown,0x1d314a,.024,.15,.105,.355,.062)
+  polygon(crown,g,.267,-.105,.161,.156,4);polygon(crown,iv,.1,.257,.16,.085,4)
+  for(let j=-2;j<=2;j++){let b=G(leaf,j*.263,1,.188);B(b,brass,0,0,0,.037,1.108-.164*Math.abs(j),.052);B(b,cream,0,0,.036,.098,.098,.034).rotation.z=pi/4}
+ }else if(stage===3){
   D(crown,0x194457,0,0,0,.673,.064)
   ring(crown,brass,0,0,.065,.609,.079)
   D(crown,0x72c3d5,0,0,.07,.528,.05)
@@ -298,6 +303,7 @@ function clue(at,node,size,tilt=0){
 function item(id,name,build){items[id]={id,name,build}}
 function step(id,at,type,hint,opt={}){
  const r={id,at,type,hint,need:[],...opt}
+ if(r.mount&&(type!=='mix'||!r.pair.includes(r.mount.base)||!['front','back'].includes(r.mount.face)))throw Error('Invalid mounting rule: '+id)
  steps.push(r)
  if(type==='pick'){
  let [parent,x,y,z,k=1,rx=0]=r.place
@@ -311,7 +317,9 @@ function step(id,at,type,hint,opt={}){
  keypad(at,id,...pad,kind,String(answer),kind==='grid'?1.54:2.14,kind==='grid'?1.54:.671,r)
  r.answer=String(answer);r.node=locks[id].p}
  if(type==='go'){let d=doors[at];if(d){d.step=r;d.hole.visible=!!r.tool&&r.fx==='key'
- if(r.tool&&r.fx!=='turn'&&r.fx!=='key'){D(d.lock,coal,0,-.133,.072,.109,.046);ring(d.lock,brass,0,-.133,.093,.116,.017)}
+ if(r.fx==='ticket'){
+  B(d.lock,brass,-.14,-.135,.093,.74,.306,.117,.041);B(d.lock,ink,-.14,-.135,.163,.615,.074,.051)
+ }else if(r.tool&&r.fx!=='turn'&&r.fx!=='key'){D(d.lock,coal,0,-.133,.072,.109,.046);ring(d.lock,brass,0,-.133,.093,.116,.017)}
  if(r.fx==='turn'){
  let bolt=G(d.lock,0,-.131,.12)
  B(bolt,steel,.175,0,-.042,.654,.17,.064)

@@ -6,7 +6,8 @@ const clueRequirements = {
   1: {gridLock:'wipeTill', shapeLock:'scrub', starLock:'slip'},
   2: {dropLock:'wash', quiltLock:'unwrapped', patchLock:'unwrapped', buttonLock:'dusted',
       hangCharm:'fixedHook', weatherLock:'sunny'},
-  5: {moonLock:'toLoft'}
+  5: {moonLock:'toLoft'},
+  6: {shapeLock:'ticket',gridLock:'remote',heightLock:'openCurtain',arrowLock:'openCurtain',numberLock:'projected'}
 }
 
 function nextHint() {
