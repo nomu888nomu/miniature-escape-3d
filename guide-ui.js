@@ -22,20 +22,20 @@ function addLocation(parent,room,spot){
 }
 // Chatter is tied to the room or furnishing, never to the lock answer.
 const roomLines=[[],[
- 'お店じゅう、甘い香りがするね。|It smells sweet in here.',
- 'ぽかぽかして、気持ちいいね。|It’s lovely and warm in here.'
+ '窓から潮風が入ってくるね。|There’s a sea breeze coming in.',
+ '海の近くって、いいね。|I like being by the sea.'
 ]]
 const smallTalk=[{},{
- stall:'お土産にひと瓶ほしいな。|I’d love a jar to take home.',
- seat:'ここでひと休みしようか。|Shall we take a break?',
- dresser:'窓辺で日記を書きたくなるね。|What a nice spot to write in a diary.',
- hutch:'小さな森を眺めているみたい。|It looks like a tiny forest.',
- table:'ここでおやつにしようか。|How about a picnic here?',
- vine:'陽当たりがいい場所だね。|It gets plenty of sun.',
- press:'しっかりした搾り機だね。|That’s a sturdy press.',
- window:'外の風が気持ちよさそう。|I bet there’s a lovely breeze outside.',
- basket:'手編みのかごだね。|It’s a handwoven basket.',
- fountain:'ここはひんやりするね。|It feels cool here.'
+ display:'光が透けて、きれいだね。|The light shines right through.',
+ seat:'ちょっと船に乗った気分だね。|It feels like being in a boat.',
+ locker:'風を受けて走り出しそう。|Ready to catch the wind.',
+ lightbox:'夜の窓も見てみたいな。|I’d love to see this window at night.',
+ kit:'木のいい香りがするね。|The wood smells lovely.',
+ jetty:'穏やかな海だね。|Such a peaceful sea.',
+ jar:'ずいぶん細い筒だね。|What a slender cylinder.',
+ beacon:'岬を見守る灯台だね。|A lighthouse watches over the headland.',
+ coffer:'海の宝物が入っていそう。|Maybe there’s treasure inside.',
+ well:'ここはひんやりするね。|It feels cool here.'
 }]
 function neutralLine(){
  if(zoom)return locks[zoom]?'慌てずにいこう。|Take your time.':'ここからだと、よく見えるね。|We have a good view from here.'
@@ -135,7 +135,7 @@ function flipTool(direction){
 }
 function inspect(k,received=false){
  preview=k;spin=0;other='';bagPage=itemPage(k)
- inspection.hidden=false;cv.inert=true;header.inert=true
+ inspection.hidden=false;cv.inert=true;inspectorControls(true)
  if(!inspection.firstChild||inspection.lang!==document.documentElement.lang){
   inspection.lang=document.documentElement.lang;inspection.replaceChildren()
   const row=tag(inspection,'div','examine')
@@ -151,13 +151,12 @@ function inspect(k,received=false){
 
 // Directions only appear after an explicit hint request. Keep them out of ambient speech.
 const lockTips={1:{
- westLock:'花の引き出しだね。ベンチの飾りをよく見てみよう。|For the blossom drawer, look closely at the bench trim.',
- eastLock:'太陽の引き出しも同じ装置で開くよ。窓辺の机の横を調べてみて。|The sun drawer uses the same panel. Check the side of the window desk.',
- tintLock:'種の袋の裏に小さな葉が並んでいたよ。|Inspect the leaves on the back of the seed packet.',
- countLock:'屋台のジャムの色ごとに、白い花を数えてみて。|Count the white flowers on each color of jam.',
- heightLock:'売店の屋台の赤いひさしを見上げてみよう。|Compare the red stripes on the shop awning.',
- birdLock:'カーテンの向こうの鳥は、どっちを向いているかな。|Which way do the birds outside the window face?',
- fruitLock:'緑の印は、実がなっている枝の高さと関係がありそう。|Match the green marks to the heights of the branches.'
+ dawnLock:'ガラスの魚の体にある金色のしまを数えてみて。|Count the golden stripes on the glass fish.',
+ seamLock:'舟のベンチの縁をよく見てみよう。|Look at the trim of the dinghy bench.',
+ shipLock:'港の風景画の帆を左から見比べてみて。|Compare the sails in the harbor picture from left to right.',
+ finLock:'工房のガラスの魚をもう一度。尾びれはどちら側かな。|Revisit the glass fish. Which way do they face?',
+ duskLock:'月の引き出しも同じ装置で開くよ。窓の星を数えてみて。|The moon drawer uses the same panel. Count the stars at the window.',
+ tideLock:'港の絵の帆柱は同じ高さだったかな。|Look at the mast heights in the harbor painting.'
 }}
 function gentleHint(r){
  if(r.tip)return r.tip

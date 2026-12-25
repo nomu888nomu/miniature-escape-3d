@@ -3,19 +3,19 @@ const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 const url = process.env.GAME_URL || require('node:url').pathToFileURL(require('node:path').join(__dirname, 'index.html')).href
 
-async function testOrchardUi(p){
+async function testGlassUi(p){
  const tap=selector=>p.locator(selector).tap()
  const slot=id=>'footer [data-item="'+id+'"]'
  const back=()=>tap('nav button')
- await p.evaluate(()=>{loadStage(1,false);f.seedBag=f.cup=true;look('seat')
+ await p.evaluate(()=>{loadStage(1,false);f.film=f.cloth=true;look('seat')
   window.baseElements=['footer .inv','footer .bubble','footer .elf','nav button'].map(s=>document.querySelector(s))})
- await tap(slot('seedBag'));await tap(slot('seedBag'))
+ await tap(slot('film'));await tap(slot('film'))
  for(const [width,height] of [[320,568],[844,390],[1280,750],[390,844]]){
   await p.setViewportSize({width,height})
   const ok=await p.evaluate(()=>{
    const els=[...window.baseElements,...document.querySelectorAll('footer button,#item-view button')]
-   return !dialog.open&&preview==='seedBag'&&inspection.querySelectorAll('button').length===3&&
-    document.querySelectorAll('.inv').length===1&&footer.querySelector('.bubble').textContent.includes(tr(items.seedBag.name))&&
+   return !dialog.open&&preview==='film'&&inspection.querySelectorAll('button').length===3&&
+    document.querySelectorAll('.inv').length===1&&footer.querySelector('.bubble').textContent.includes(tr(items.film.name))&&
     els.every(el=>{
      const r=el.getBoundingClientRect(),c=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
      return el.isConnected&&r.width>=33&&r.height>=33&&r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&r.top>=0&&
@@ -25,20 +25,24 @@ async function testOrchardUi(p){
   assert(ok,'Inspection layout '+width)
   await tap('.examine button:last-child')
  }
- await tap(slot('cup'));await back()
+ await tap(slot('cloth'));await back()
  assert(await p.evaluate(()=>view==='seat'&&!preview&&!sel&&!other&&inspection.hidden&&!ledger.saves[1].sel))
  await p.reload();await p.evaluate(()=>loadStage(1))
- assert(await p.evaluate(()=>inventory().includes('seedBag')&&!sel))
- await p.evaluate(()=>{f.rag=f.dirty=f.lid=f.honey=f.trowel=true;sync()})
+ assert(await p.evaluate(()=>inventory().includes('film')&&!sel))
+ await p.evaluate(()=>{f.rag=f.can=f.spar=f.cell=f.wheel=true;sync()})
  await tap('footer .next');await p.waitForFunction(()=>bagPage===1);await tap('footer .prev')
  // Tap the drawer front well away from the actual item. Reuse exactly that point to close the empty drawer.
- const drawers=await p.evaluate(()=>steps.filter(r=>r.open?.endsWith('Tray')).map(r=>r.id))
+ const drawers=await p.evaluate(()=>steps.filter(r=>(r.open?.endsWith('Tray')||r.open?.endsWith('Hatch')||r.open?.endsWith('Lid'))).map(r=>r.id))
  for(const id of drawers){
   const [x,y]=await p.evaluate(id=>{
    const r=steps.find(r=>r.id===id)
    for(const s of steps)f[s.id]=false
    for(const dep of r.need)f[dep]=true
-   roomIndex=S[r.at].i;look(r.at);temp[r.open]=true;sync();draw()
+   roomIndex=S[r.at].i;look();look(r.at);draw()
+   const focus=focusOf(r.node)
+   hit({at:r.at,ids:[r.open],flip:r.open,focus})
+   if(zoom!==focus||temp[r.open]||f[r.id])throw Error('Opened at step 2 '+id)
+   temp[r.open]=true;sync();draw()
    const a=P[r.open],pt=new T.Box3().setFromObject(a).getCenter(new T.Vector3()).project(cam)
    const rect=cv.getBoundingClientRect()
    for(let i=0;i<550;i++){
@@ -48,6 +52,15 @@ async function testOrchardUi(p){
     if(h?.flip===r.open&&!h.pick&&h.flip===touchTarget(x,y)?.flip)return [x+rect.left,y+rect.top]
    }
    throw Error('No reachable drawer front '+id)
+  },id)
+  await back()
+  assert(await p.evaluate(()=>!zoom&&view&&!Object.keys(temp).length),'Back closes '+id)
+  await p.evaluate(id=>{
+   const r=steps.find(s=>s.id===id)
+   look(view,focusOf(r.node))
+   hit({at:r.at,ids:[r.open],flip:r.open,focus:zoom})
+   if(!temp[r.open])throw Error('Cannot reopen '+r.open)
+   draw()
   },id)
   await p.touchscreen.tap(x,y)
   assert(await p.evaluate(id=>preview===id&&f[id],id),'Pickup from drawer '+id)
@@ -65,7 +78,7 @@ async function testOrchardUi(p){
     for(const r of steps)f[r.id]=false
     const r=steps.find(r=>r.id===id)
     for(const dep of r.need)f[dep]=true
-    roomIndex=S[r.at].i;look(r.at);draw()
+    roomIndex=S[r.at].i;look();look(r.at);draw()
     const pt=locks[id].p.getWorldPosition(new T.Vector3()).project(cam)
     const rect=cv.getBoundingClientRect(),w=rect.width,h=rect.height
     let found
@@ -98,42 +111,103 @@ async function testOrchardUi(p){
 }
 
 
-async function testSharedPanel(p){
- // Start with the right drawer and save its code. Then unlock the left one.
- await p.setViewportSize({width:360,height:690})
- await p.evaluate(()=>{loadStage(1,false);look('hutch')})
- const tapAt=async(index)=>{
-  const [x,y]=await p.evaluate(i=>{
-   draw()
-   const node=i<0?P.hutchBoard:locks.westLock.list[i]
-   const v=node.localToWorld(new T.Vector3(i<0?-.94:0,0,i<0?.013:.093)).project(cam)
-   const box=cv.getBoundingClientRect()
-   return [box.left+(1+v.x)*box.width/2,box.top+(1-v.y)*box.height/2]
-  },index)
-  await p.touchscreen.tap(x,y)
+async function testCamera(p){
+ const click=name=>(name==='戻る'?p.getByRole('dialog'):p).getByRole('button',{name,exact:true}).tap()
+ const camera=()=>click('カメラ')
+ const record=async()=>{await camera();await click('写真を撮る')}
+ const review=async()=>{await camera();await click('写真を確認する')}
+ const input=async i=>{
+  const pt=await p.evaluate(i=>{
+   draw();const obj=locks[zoom].list[i],pt=obj.localToWorld(new T.Vector3(0,0,.094)).project(cam)
+   const r=cv.getBoundingClientRect()
+   return [r.x+(1+pt.x)*r.width/2,r.y+(1-pt.y)*r.height/2]
+  },i)
+  await p.touchscreen.tap(...pt)
  }
- async function enter(wanted){
-  await tapAt(-1)
-  assert.equal(await p.evaluate(()=>zoom),'westLock')
-  const current=await p.evaluate(()=>f.$codes.westLock)
-  for(let j=0;j<wanted.length;j++)
-   for(let i=0;i<(Number(wanted[j])+5-current[j])%5;i++)await tapAt(j)
+ await p.setViewportSize({width:320,height:568})
+ await p.evaluate(()=>{loadStage(1,false);look('display','shoal')})
+ await record()
+ await p.evaluate(()=>look('locker','dawnLock'))
+ await review()
+ await click('写真を見ながら入力')
+ await input(0)
+ await p.setViewportSize({width:667,height:320})
+ await input(0)
+ assert(await p.evaluate(()=>cv.getBoundingClientRect().top>=reference.getBoundingClientRect().bottom&&f.$codes.dawnLock[0]===2))
+ await click('写真をしまう')
+ await input(0);await input(1)
+ for(let i=0;i<4;i++)await input(2)
+ await input(3);await input(3);await p.waitForFunction(()=>!busy)
+ assert(await p.evaluate(()=>f.dawnLock&&!f.duskLock&&zoom==='twins'&&temp.dawnTray))
+ await record()
+ await p.evaluate(()=>{look();look('locker','dawnLock')})
+ const enterNight=async()=>{
+  for(let [i,v] of [...'2413'].entries()){
+   const val=await p.evaluate(i=>f.$codes.dawnLock[i],i)
+   for(let n=0;n<(Number(v)-val+6)%6;n++)await input(i)
+  }
   await p.waitForFunction(()=>!busy)
  }
- await enter('42132')
- assert(await p.evaluate(()=>temp.eastTray&&!temp.westTray&&f.eastLock&&!f.westLock&&!zoom))
+ await enterNight()
+ assert(await p.evaluate(()=>!f.duskLock&&zoom==='dawnLock'))
  await p.reload()
- await p.evaluate(()=>{loadStage(1);look('hutch')})
- assert(await p.evaluate(()=>f.eastLock&&!f.westLock&&f.$codes.westLock.join('')==='42132'))
- await enter('13421')
- assert(await p.evaluate(()=>temp.westTray&&!temp.eastTray&&f.eastLock&&f.westLock&&!zoom))
- await enter('42132')
- assert(await p.evaluate(()=>zoom==='westLock'&&f.$codes.westLock.join('')==='42132'&&!temp.eastTray))
- await tapAt(0)
- assert(await p.evaluate(()=>zoom==='westLock'&&f.$codes.westLock[0]===0&&f.eastLock&&f.westLock))
- console.log('PASS right first, restore shared input, left second, no repeat rewards')
+ await p.evaluate(()=>{loadStage(1);look('locker','dawnLock')})
+ const live=()=>p.evaluate(()=>JSON.stringify(snapshot()))
+ const before=await live()
+ await review()
+ await click('前の写真')
+ await click('次の写真')
+ await click('戻る')
+ assert.equal(await live(),before)
+ assert(await p.evaluate(()=>album.length===2&&album[0].temp.dawnTray&&!temp.dawnTray&&album[1].zoom==='shoal'&&f.dawnLock&&!f.duskLock&&!JSON.stringify(album).includes('data:')))
+ // Leave the future answer on the panel. It must only operate when revisited after the light is on.
+ await p.evaluate(async()=>{look('locker');f.night=true;sync()
+  await hit({at:'locker',pad:'dawnLock',ids:[]})
+ })
+ assert(await p.evaluate(()=>zoom==='twins'&&f.dawnLock&&f.duskLock&&temp.duskTray&&!temp.dawnTray))
+ await review();await click('削除');await click('削除');await click('戻る')
+ assert(await p.evaluate(()=>album.length===1))
+ console.log('PASS pinned photos, stored view and temporary positions, no movement or lost inputs, delayed second drawer')
 }
 
+
+// Check actual meshes. Invisible hit targets and flat contact shadows do not obstruct a lid.
+async function testContainers(p){
+ const n=await p.evaluate(()=>{
+  loadStage(1,false)
+  const vertex=new T.Vector3()
+  function bounds(node){
+   const box=new T.Box3()
+   node.updateWorldMatrix(true,true)
+   const local=rooms[roomIndex].matrixWorld.clone().invert()
+   node.traverseVisible(m=>{
+    if(!m.isMesh||!m.material.visible||!m.material.depthWrite)return
+    const points=m.geometry.attributes.position
+    for(let i=0;i<points.count;i++)box.expandByPoint(vertex.fromBufferAttribute(points,i).applyMatrix4(m.matrixWorld).applyMatrix4(local))
+   })
+   return box
+  }
+  let count=0
+  for(const r of steps.filter(r=>r.open)){
+   roomIndex=S[r.at].i;look()
+   for(const dep of r.need)f[dep]=true
+   temp[r.open]=true;applyPositions();draw()
+   const obj=P[r.open],openAngle=obj.rotation.x
+   const neighbors=Object.entries(S).filter(([id,s])=>id!==r.at&&s.i===roomIndex).map(([id,s])=>[id,bounds(s.p)])
+   if(r.open==='shellLid')neighbors.push(['shoal',bounds(P.shoal)])
+   if(r.open==='seatLid')neighbors.push(['stitches',bounds(P.stitches)])
+   for(let k=0;k<=(openAngle?18:0);k++){
+    obj.rotation.x=k*openAngle/18
+    const box=bounds(obj).expandByScalar(.007)
+    if(box.isEmpty()||box.min.x< -4.38||box.min.z< -4.38||box.min.y<0)throw Error(r.open+' outside room '+k+' '+JSON.stringify(box))
+    for(const [id,nearby] of neighbors)if(box.intersectsBox(nearby))throw Error(r.open+' touches '+id+' at '+k)
+   }
+   temp={};count++
+  }
+  return count
+ })
+ console.log('PASS',n,'open containers and clearance above both hinged lids')
+}
 
 async function testToolAlignment(p){
  await p.evaluate(async()=>{
@@ -141,7 +215,7 @@ async function testToolAlignment(p){
   // Sample the actual shaft in the receiver's coordinate system during each hold.
   const pause=window.setTimeout
   try{
-   for(const id of ['toGarden','exitOrchard']){
+   for(const id of ['toHarbor','exitHarbor']){
     const r=steps.find(s=>s.id===id)
     const receiver=r.type==='go'?doors[r.at].hole:P[r.target]
     const workingEnd=held[r.tool].children[0]
@@ -189,10 +263,10 @@ async function testOrders(p){
      if(c.clueItem===r.tool||r.pair?.includes(c.clueItem))throw Error('Early clue consumption: '+c.id)
     }
     f[r.id]=true
-    if(f.sown&&!f.tintLock)throw Error('Early use of the seedBag')
-    if(f.exitOrchard)break
+    if(f.duskLock&&(!f.night||!f.dawnLock||!f.toHarbor))throw Error('Second answer before the night sky')
+    if(f.exitHarbor)break
    }
-   if(!f.exitOrchard)throw Error('Path stalled')
+   if(!f.exitHarbor)throw Error('Path stalled')
   }
   return paths
  })
@@ -210,7 +284,8 @@ async function main() {
   p.on('response',r=>{if(!r.ok() && r.status()!==304)errors.push([r.status(),r.url()])})
   p.setDefaultTimeout(7000)
   await p.goto(url,{timeout:30000})
-  if(!process.argv.includes('--solve')){await testOrchardUi(p);await testSharedPanel(p)}
+  if(!process.argv.includes('--solve')){await testGlassUi(p);await testCamera(p)}
+  await testContainers(p)
   await testToolAlignment(p)
   await testOrders(p)
   await p.setViewportSize({width:390,height:844})
@@ -291,9 +366,9 @@ async function main() {
  const finger=async id=>tap(P[id],h=>h.ids.includes(id),id)
  async function go(at){
   if(view===at)return
-  while(view)goBack()
+  for(let j=0;view;j++){if(j>3)err('back did not close');goBack()}
   let index=S[at]?.i;if(index==null)err('no spot '+at)
-  while(roomIndex>index)goBack()
+  while(roomIndex>index){const prev=roomIndex;goBack();if(prev===roomIndex)err('stuck returning')}
   while(roomIndex<index){
    let d=Object.entries(doors).find(([key,t])=>t.i===roomIndex)
    if(!f[d[1].step.id])err('premature '+at)
@@ -309,7 +384,7 @@ async function main() {
   for(let expected of path){
    const r=reverse?nextHint():expected
    if(!r)err('no further hint before exit')
-   trail.push(r.id)
+   trail.push(r.id);if(fast&&location.hash==='#trace')console.log(r.id)
    if(!r.hint.includes('|'))info.push(['language',r.id])
    if(r.type==='mix'){
     let [a,b]=r.mount?[r.mount.base,r.pair.find(id=>id!==r.mount.base)]:reverse?[...r.pair].reverse():r.pair
@@ -328,11 +403,10 @@ async function main() {
     await combine()
    }else{
     await go(r.at)
-    const focus={hutch:'grove',table:'picnicTop',fountain:'tapClose',press:'mill'}[r.at]
-    const close=focus&&r.type!=='lock'&&!r.open?.endsWith('Tray')
-    if(zoom&&!close)goBack()
-    if(close&&!zoom){
-     await tap(S[r.at].p,h=>h.focus===focus,focus)
+    const focus=focusOf(r.node||P[r.target])
+    if(zoom&&zoom!==focus)goBack()
+    if(focus&&!zoom){
+     await tap(P[focus],h=>h.focus===focus,focus)
      if(zoom!==focus)err('not focused '+focus)
     }
     if(r.open&&!temp[r.open])await finger(r.open)
@@ -341,14 +415,14 @@ async function main() {
     if(r.type==='pick')await finger(r.id)
     else if(r.type==='go')await finger(doors[r.at].lock.name)
     else if(r.type==='lock'){
-     for(const id of Object.keys(motions))if(temp[id]&&id!==r.open)await tap(P[id],h=>h.flip===id&&!h.pick,id)
+     for(const id of Object.keys(motions))if(temp[id]&&id!==r.open&&zoom)await tap(P[id],h=>h.flip===id&&!h.pick,id)
      let l=locks[r.panel]
      await tap(l.p,h=>h.pad===r.panel,r.id)
      if(zoom!==r.panel)err('zoom')
      for(let [i,c] of [...r.answer].entries()){
       const count=l.list[i].children.length,turns=(Number(c)-f.$codes[r.panel][i]+count)%count
       for(let j=0;j<turns;j++)await tap(l.list[i],h=>h.index===i&&h.pad===r.panel,r.id+i)}
-     if(zoom)err('still zoomed')
+     if(zoom!==focusOf(P[r.drawer]))err('drawer not in close-up')
     }else if(r.target)await finger(r.target)
     else await tap(S[r.at].p,h=>h.at===r.at&&!h.flip&&!h.pad&&!h.pick&&!h.clue,r.at)
    }

@@ -6,6 +6,7 @@ mini.add(new T.HemisphereLight(0xffffff,0xffddbc,2.1))
 let softbox=new T.DirectionalLight(0xfff2e3,2);softbox.position.set(-2,5,4);mini.add(softbox)
 eye.position.set(0,.88,5);eye.lookAt(0,0,0);mr.setSize(424,424,false)
 function resetScene(){
+ unpin();album=[];photoIndex=0
  let geometries=new Set,materials=new Set
  function collect(a){
   a.traverse(m=>{if(m.geometry)geometries.add(m.geometry)
@@ -20,10 +21,11 @@ function resetScene(){
 function loadStage(k,resume=true){
  resetScene();stage=k;elfLine=""
  const saved=resume&&ledger.saves[k]
- if(saved){f=saved.f;roomIndex=saved.roomIndex;sel=saved.sel||''}
+ if(saved){album=saved.album||[];f=saved.f;roomIndex=saved.roomIndex;sel=saved.sel||''}
  f.$codes??={}
  stages[k]()
  protectClues()
+ for(const r of steps)if(r.type==='pick'&&!focusOf(r.node))throw Error('Missing pickup close-up '+r.id)
  for(let [id,it] of Object.entries(items)){
   let a=tools[id]=G(mini);it.build(a);a.visible=false
   held[id]=a.clone()
@@ -33,7 +35,7 @@ function loadStage(k,resume=true){
  bagPage=itemPage(sel);screenMode('play');music(k);sync()}
 function save(){
  if(mode!=='play'||!stage)return
- ledger.saves[stage]={roomIndex,sel:preview?'':sel,f,time:Date.now()};persist()}
+ ledger.saves[stage]={roomIndex,sel:preview?'':sel,f,album,time:Date.now()};persist()}
 // A clue can only leave the player’s hands after all its puzzles.
 // Collect after registering steps, so reversing author order is safe.
 function protectClues(){
@@ -52,15 +54,19 @@ function inventory(){
   return !uses.length||uses.some(r=>!f[r.id])
  })}
 function ready(r){return (!r.open||temp[r.open])&&r.need.every(x=>!!f[x])}
-function sync(){
+function applyPositions(){
  for(let [id,l] of Object.entries(locks))
   l.list.forEach((b,j)=>b.children.forEach((a,k)=>a.visible=k===f.$codes[id][j]))
  for(let fn of reactors)fn()
  for(let [id,d] of Object.entries(doors))d.hinge.rotation.y=opened===id?-1.441:0
+}
+function sync(){
+ applyPositions()
  if(!inventory().includes(sel))sel=''
  showGameUI();save();update()}
 function look(id='',z=''){
- if(view!==id)temp={}
+ if(view!==id||z!==zoom)unpin()
+ if(view!==id||zoom!==z)temp={}
  view=id;zoom=z;elfLine="";sync()}
 function goBack(){
  if(busy||mode!=='play'||dialog.open)return
@@ -68,7 +74,7 @@ function goBack(){
  if(!view&&roomIndex>0)roomIndex--
  look(zoom?view:'');note(369,.064)}
 let raf=0
-function draw(){
+function draw(square=false){
  raf=0
  if(mode==='list')return
  let s=S[view],d=details[zoom],play=mode==='play'
@@ -92,7 +98,7 @@ function draw(){
  world.rotation.y=-along
  const dest=center.clone().applyQuaternion(world.quaternion)
  cam.position.copy(dest);cam.position.y+=27*Math.sin(tilt);cam.position.z+=27*Math.cos(tilt);cam.lookAt(dest)
- let w=Math.max(1,cv.clientWidth),h=Math.max(1,cv.clientHeight)
+ let w=square===true?600:Math.max(1,cv.clientWidth),h=square===true?600:Math.max(1,cv.clientHeight)
  let ratio=locks[zoom]&&locks[zoom].kind!=='grid'?.5:s?1:play?.91:artFrame.ratio
  let k=Math.max(span/w,span*ratio/h)
  Object.assign(cam,{left:-w*k/2,right:w*k/2,top:h*k/2,bottom:-h*k/2})
@@ -140,13 +146,22 @@ async function combine(){
  if(wiping){
   for(const dx of [-.29,.024,.317]){
    add.position.set(dx,.09-dx*.38,.132);add.rotation.z=dx;renderTool();await wait(156)}
+ }else if(r.assembly==='lash'||r.assembly==='spar'){
+  const rope=r.assembly==='lash'
+  add.scale.setScalar(1);add.rotation.y=0
+  for(const step of [0,1,2]){
+   if(rope){
+    add.scale.setScalar(.49);add.position.set(.286-.232*step,.344-.326*step,.181)
+   }else add.position.set(0,-.485,.29-.145*step)
+   renderTool();await wait(148)
+  }
  }else if(r.assembly==='seal'){
   add.scale.setScalar(1);add.rotation.y=0
   for(const y of [.489,.273]){add.position.set(0,y,0);renderTool();await wait(170)}
  }else if(r.assembly){
   const rod=r.assembly==='rod'
   if(rod){a.scale.setScalar(.752);a.position.y=.147}
-  add.scale.setScalar(rod ? .397/.752 : .83);add.rotation.y=0
+  add.scale.setScalar(rod ? .397/.752 : r.assembly==='globe'?1:.83);add.rotation.y=0
   for(const depth of [.39,0]){
    add.position.set(0,rod?(-.298-.147)/.752:0,depth);renderTool();await wait(192)}
   a.scale.setScalar(1);a.position.y=0
@@ -189,27 +204,35 @@ async function achieve(r,target){
  if(r.tool)sel=''
  if(r.type==='go')return pass(r)
  if(r.type==='lock'){
-  sync();note(830,.27);await wait(500);look(view);await wait(159)}
- if(r.drawer)temp[r.drawer]=true
+  sync();note(830,.27);await wait(500);look(view,focusOf(P[r.drawer])||'');await wait(159)}
+ if(r.leaveDetail)look(view)
+ if(r.drawer){
+  const close=focusOf(P[r.drawer])
+  if(close&&zoom!==close){look(view,close);await wait(139)}
+  temp[r.drawer]=true
+ }
  elfLine=r.comment||(r.type==='lock'?'開いたね！|It opened!':'うまくいったね。|That worked.')
  if(r.type==='pick'){busy=false;gain(r.id);return}
  sync()
  if(r.type==='lock'||r.drawer){note(987,.212);await wait(115)}
  busy=false}
+function matchingAnswer(panel){
+ const code=f.$codes[panel].join('')
+ return locks[panel].routes.find(route=>!f[route.id]&&ready(route)&&code===route.answer)
+}
 function press(index){
  let l=locks[zoom];if(busy||index==null||!l||!l.list[index])return
  let arr=f.$codes[zoom],count=l.list[index].children.length
  arr[index]=(arr[index]+1)%count
  note(l.kind==='note'?[294,349,440,523][arr[index]]:451+arr[index]*43,l.kind==='note'?.35:.084)
  // The tumblers belong to the panel. Each answer unlocks just one drawer, once.
- const code=arr.join('')
- const match=l.routes.find(route=>!f[route.id]&&ready(route)&&code===route.answer)
+ const match=matchingAnswer(zoom)
  if(match)return achieve(match)
  sync()}
 
 function rayPick(x,y){
  rays.setFromCamera({x,y},cam)
- for(let {object:q} of rays.intersectObject(world,true)){
+ for(let {object:q} of rays.intersectObject(view?S[view].p:rooms[roomIndex],true)){
   let hit={at:'',ids:[]},ok=true
   for(;q&&q!==world;q=q.parent){
    if(!q.visible){ok=false;break}
@@ -219,6 +242,7 @@ function rayPick(x,y){
   if(ok&&hit.at)return hit
  }
  return null}
+function focusOf(node){for(let p=node;p;p=p.parent)if(p.userData.focus)return p.userData.focus}
 function hit(h){
  if(busy||preview||dialog.open||mode!=='play')return
  speak('')
@@ -231,6 +255,7 @@ function hit(h){
  if(locks[zoom])return pad===zoom?press(index):undefined
  if(!zoom&&h.focus)return look(view,h.focus)
  if(zoom&&(!details[zoom]?.interactive||h.focus!==zoom))return
+ if(!zoom&&(pick||flip))return
  if(pick){let r=steps.find(x=>x.id===pick);if(r&&!f[pick]&&ready(r))return achieve(r)}
  // The front, handle and lining belong to the same open container.
  if(flip&&temp[flip]){
@@ -240,8 +265,12 @@ function hit(h){
  if(pad){
   const l=locks[pad]
   if(!l)return
-  if(!l.routes.some(route=>f[route.id]||ready(route)))return deny()
-  note(629,.07);return look(at,pad)}
+  if(!l.routes.some(route=>f[route.id]||ready(route))){speak('まだ開いていないね。|It’s still covered.');return deny()}
+  note(629,.07);look(at,pad)
+  // A later mechanism may have enabled the combination that was left on the panel.
+  const match=matchingAnswer(pad)
+  if(match)return achieve(match)
+  return}
  if(d){
   let r=d.step
   if(f[r.id])return pass(r)

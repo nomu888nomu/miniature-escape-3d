@@ -2,7 +2,7 @@
 
 // These are dependencies of the walkthrough, not additional locks. The player can
 // still solve a puzzle early. Once solved, we no longer need to reveal its clue.
-const clueRequirements = {1:{fruitLock:'watered'}}
+const clueRequirements = {1:{finLock:'toHarbor',duskLock:'night'}}
 
 function nextHint() {
   // Trace back from the exit through the room doors and the tools still needed.

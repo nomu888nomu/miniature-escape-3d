@@ -1,6 +1,6 @@
 'use strict'
-const storageKey='littleRooms.orchard.v1', dialog=$('dialog')
-const titles=['小さな部屋の脱出コレクション|Little Rooms','こもれび果樹園|Sunlit Orchard']
+const storageKey='littleRooms.glass.v1', dialog=$('dialog')
+const titles=['小さな部屋の脱出コレクション|Little Rooms','潮風のガラス工房|Seaside Glassworks']
 const palettes=['#c0e0da','#c4dcd7']
 let mode='home',ledger={lang:0,bgm:2,sfx:3,saves:{},won:{}},canSave=true
 try{
@@ -8,7 +8,7 @@ try{
  if(current)Object.assign(ledger,JSON.parse(current))
  else{
   // The new stage 01 has its own progress. Keep only the previous preferences.
-  const prior=JSON.parse(localStorage.getItem('littleRooms.clockTower.v1')||localStorage.getItem('littleRooms.v1')||'{}')
+  const prior=JSON.parse(localStorage.getItem('littleRooms.orchard.v1')||localStorage.getItem('littleRooms.v1')||'{}')
   for(const key of ['lang','bgm','sfx'])if(Number.isInteger(prior[key]))ledger[key]=prior[key]
  }
 }catch{canSave=false}
@@ -21,6 +21,7 @@ function music(index){audio()?.set(ledger.bgm,ledger.sfx);audio()?.play(index)}
 function note(freq,len=.116){audio()?.note(freq,len)}
 document.addEventListener('pointerdown',()=>audio()?.unlock(),{capture:true})
 const symbols={
+ camera:'<path d="M3 6h4l2-3h6l2 3h4a1 1 0 011 1v12a1 1 0 01-1 1H3a1 1 0 01-1-1V7a1 1 0 011-1z"/><circle cx="12" cy="13" r="4.3"/>',
  gear:'<circle cx="12" cy="12" r="3"/><path d="M10 2h4l.6 2.8 1.9.8L19 4l2 2-1.4 2.6.8 1.9L23 11v3l-2.8.6-.8 1.8L21 19l-2 2-2.6-1.5-2 .8L14 23h-4l-.6-2.8-2-.8L5 21l-2-2 1.5-2.6-.8-2L1 14v-3l2.8-.7.8-1.9L3 6l2-2 2.5 1.6 1.9-.8z"/>',
  back:'<path d="M15 5l-7 7 7 7"/>',next:'<path d="M9 5l7 7-7 7"/>',down:'<path d="M5 9l7 7 7-7"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
  help:'<path d="M9 17c0-3-4-4-4-9a7 7 0 0 1 14 0c0 5-4 6-4 9zm1 4h4"/>',
@@ -54,7 +55,7 @@ function home(){
 function language(){
  ledger.lang=ledger.lang?0:1;persist()
  if(mode==='home')home();else if(mode==='list')list();else{document.documentElement.lang=ledger.lang?'en':'ja';document.title=tr(titles[0]);sync()}}
-function thumbSrc(k){return 'orchard.webp'}
+function thumbSrc(k){return 'glass.webp'}
 function list(){
  if(mode==='play')save()
  resetScene();stage=0;screenMode('list');music(0)
@@ -100,13 +101,13 @@ function settings(){
  if(mode==='play')btn(dialog,'again','最初から|Restart',()=>restartConfirm(stage))
  action('戻る|Back')}
 function tutorial(){
- popup('遊び方|How to play','家具をタップして近づき、装置や手掛かりをもう一度タップして正面から調べます。装置は取り付け板のどこを押しても近づけます。一度開けた後もボタンを動かせます。<br><br>道具は持ち物欄で選び、使う場所をタップ。選んだ道具をもう一度押すと、裏面も見られます。拡大画面の「戻る」で選択を解除できます。持ち物が増えたら両端のボタンでページを切り替えます。合成は、下で別の道具を選んで大きな模型をタップ。取り付ける場所があるときは、先にその面を見せてね。<br><br>「戻る」で前の視点や部屋へ。長押しすると最初の部屋へ戻ります。進行はこのブラウザに自動保存されます。|Tap furniture to move closer. Tap a control or clue again for a straight-on view. Tap anywhere on the mounting board. Buttons still work after unlocking.<br><br>Select an item, then tap where it belongs. Tap the selected item again to inspect and flip it. Back from inspection clears your selection. Use the arrows at either end to change pages. To combine items, select a second item below and tap the large model. For fitted parts, expose the correct side of the main item first.<br><br>Tap Back to return one step, or hold it to return to the first room. Progress saves automatically in this browser.')
+ popup('遊び方|How to play','家具をタップして近づき、装置や手掛かりをもう一度タップして正面から調べます。装置は取り付け板のどこを押しても近づけます。一度開けた後もボタンを動かせます。箱を開けたり物を取ったりするには、もう一度タップして接写します。<br><br>カメラで気になる場面を保存できます。入力装置で写真を見ると、画面に残したまま入力できます。<br><br>道具は持ち物欄で選び、使う場所をタップ。選んだ道具をもう一度押すと、裏面も見られます。拡大画面の「戻る」で選択を解除できます。持ち物が増えたら両端のボタンでページを切り替えます。合成は、下で別の道具を選んで大きな模型をタップ。取り付ける場所があるときは、先にその面を見せてね。<br><br>「戻る」で前の視点や部屋へ。長押しすると最初の部屋へ戻ります。進行はこのブラウザに自動保存されます。|Tap furniture to move closer. Tap a control or clue again for a straight-on view. Tap anywhere on the mounting board. Buttons still work after unlocking. Zoom in again to open boxes and collect items. Use the camera to save a view and pin it above a control.<br><br>Select an item, then tap where it belongs. Tap the selected item again to inspect and flip it. Back from inspection clears your selection. Use the arrows at either end to change pages. To combine items, select a second item below and tap the large model. For fitted parts, expose the correct side of the main item first.<br><br>Tap Back to return one step, or hold it to return to the first room. Progress saves automatically in this browser.')
  action('戻る|Back')}
 const inspection=$('#item-view')
 function releaseItem(){
  if(!preview)return
  preview=other=sel='';spin=0;elfLine=''
- inspection.hidden=true;header.inert=false;cv.inert=false
+ inspection.hidden=true;inspectorControls(false);cv.inert=false
  if(mode==='play'){
   renderBag();save();updateBack();update()
  }
@@ -121,6 +122,7 @@ function showGameUI(){
  round(header,'grid','一覧へ|Stages',list)
  const title=tag(header,'div','title','<small>0'+stage+'　'+tr(titles[stage])+'</small>')
  addLocation(title,roomIndex,view)
+ round(header,'camera','カメラ|Camera',cameraMenu).classList.add('camera')
  round(header,'help','ヒント|Hints',hints);round(header,'gear','設定|Settings',settings)
  nav.replaceChildren()
  let b=btn(nav,'soft','戻る|Back',goBack,svg('down')+tr('戻る|Back'))

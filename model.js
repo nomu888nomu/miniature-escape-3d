@@ -164,13 +164,9 @@ function door(i,id,x,left,color){
  D(crown,0x1e5961,0,0,0,.677,.078);ring(crown,brass,0,0,.064,.645,.044)
  if(!i){
   D(crown,cream,0,0,.083,.523,.061)
-  orchardSymbol(crown,0,0,0,.137,.462,0xbd3f36)
+  marineMark(crown,0,0,0,.137,.456,0xb95543)
   }else{
-   for(let j=0;j<12;j++){
-    const petal=G(crown);petal.rotation.z=j*pi/6
-    A(petal,lemon,0,.373,.103,.079,.193,.037)
-   }
-   D(crown,wal,0,0,.124,.214,.064)
+   marineMark(crown,2,0,0,.144,.497,butter)
   }
  for(let j=-2;j<=2;j++)B(leaf,linen,j*.293,1,.162,.018,1.316,.03)
  let lock=part(leaf,id+'Lock',.72,1.928,.211)

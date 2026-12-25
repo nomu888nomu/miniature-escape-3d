@@ -89,81 +89,103 @@ function buildArt(k){
   sparkle(2.482,5.582,.612,.155,white);sparkle(-3.977,2.42,.337,.128,white)
   return}
 
-
- artFrame={span:7.831,tilt:.237,y:2.217,rot:.176,ratio:.895}
- plinth(3.131,deep)
- const lawn=G(a,0,.11,0),fern=0x286345,honey=0xe4a458
- A(lawn,0x92b84d,0,0,-.025,2.851,.177,2.818)
-
- function harvest(p,x,y,z,r,turn=0){
-  const fruit=G(p,x,y,z);fruit.scale.setScalar(r);fruit.rotation.z=turn
-  for(const s of [-1,1])A(fruit,0xd92632,.282*s,.024,0,.698,.925,.876).rotation.z=-s*.173
-  A(fruit,0xffae83,-.411,.465,.747,.146,.194,.055).rotation.z=-.497
-  line(fruit,wal,[[0,.713,.002],[-.07,1.068,0],[.073,1.403,-.011]],.088)
-  A(fruit,0x448640,.403,1.198,.046,.497,.204,.098).rotation.z=.373
+ // A little lighthouse, safe anchorage and a sandbar for the harbor diorama.
+ artFrame={span:9.181,tilt:.265,y:2.307,rot:.259,ratio:.953}
+ plinth(3.18,deep)
+ const bay=G(a,0,.132,0),navy=0x154a63,redCap=0xc73d38,stone=0x697887
+ C(bay,0x4db7bb,0,.043,0,3.019,.092)
+ band(bay,0x92dae1,0,.072,0,2.979,.032)
+ const isle=G(bay,-.691,0,-.424)
+ A(isle,0xe4b777,0,.085,0,1.683,.526,1.55)
+ A(isle,0x629361,0,.381,0,1.384,.267,1.294)
+ for(let k=0;k<18;k++){
+  const t=k*pi/9
+  const x=1.474*Math.cos(t),z=1.344*Math.sin(t),h=.324+.086*Math.cos(t*5)
+  A(isle,k%2?stone:0x7d9592,x,.174,z,.287,h,.331)
+  if(k%3===0)A(isle,white,x*1.166,.085,z*1.221,.262,.046,.192)
  }
- // A small apple tree with a low branch where the bluebird can perch.
- const tree=G(lawn,-.755,.094,-.657)
- lathe(tree,0x91502e,0,0,0,[[0,0],[.531,0],[.326,.333],[.271,.719],[.225,1.351],[.206,2.976]])
- for(const s of [-1,1]){
-  line(tree,0x91502e,[[0,.912,0],[.187*s,1.423,.028],[s*.839,2.076,.078],[s*1.151,2.811,.034]],.158)
-  line(tree,0x91502e,[[0,.372,0],[.313*s,.219,.216],[.681*s,.046,.457]],.114)
+ const house=G(isle,0,.569,0)
+ C(house,navy,0,.112,0,.938,.219,1.013)
+ C(house,g,0,.219,0,.951,.054)
+ for(let i=0;i<5;i++){
+  const r=.869-i*.063
+  C(house,i%2?redCap:0xfff2d8,0,.474+.47*i,0,r-.063,.472,r)
  }
- line(tree,wal,[[.452,1.844,.021],[1.303,1.656,.153],[2.27,1.864,.119],[2.792,2.201,.069]],.109)
- for(const [x,y,z,r,c] of [[-.916,2.763,.041,1.078,0x52904d],[1.036,2.909,-.244,1.246,0x488146],[.036,3.897,-.146,1.218,0x84b24f],[-.94,3.673,.122,.796,0x73a947],[.326,3.138,.341,1.188,0x669e47],[-.237,2.601,.672,.774,0x5b984a]]){
-  A(tree,c,x,y,z,r,r*.893,r*.834)
+ for(let j of [-1,0,1]){
+  const panel=G(house);panel.rotation.y=j*1.332+.226
+  if(j){
+   for(let k=0;k<2;k++){
+    const y=.476+.933*k,z=.839-.124*k
+    D(panel,navy,0,y,z,.147,.071)
+    ring(panel,brass,0,y,z+.048,.135,.028)
+    D(panel,sky,0,y,z+.054,.094,.023)
+   }
+  }else{
+   B(panel,navy,0,.525,.809,.484,.651,.165,.045)
+   D(panel,navy,0,.838,.811,.239,.175)
+   B(panel,0x2e877f,0,.508,.898,.355,.567,.031)
+   A(panel,g,.106,.547,.948,.046)
+   D(panel,lemon,0,.856,.911,.128,.033)
+   ring(panel,g,0,.856,.932,.117,.024)
+   for(const y of [1.423,2.359]){
+    const z=y>2?.581:.717
+    D(panel,navy,0,y,z,.151,.076)
+    ring(panel,brass,0,y,z+.041,.15,.025)
+    D(panel,butter,0,y,z+.043,.093,.032)
+   }
+  }
  }
- for(const [x,y,z] of [[-1.46,2.71,.78],[-.686,3.683,.846],[.116,2.444,1.282],[.751,3.258,1.258],[.12,4.262,.711],[1.571,3.596,.446],[-.886,3.049,1.105]]){
-  harvest(tree,x,y,z,.302,x*.269)
+ C(house,navy,0,2.705,0,.938,.246,.561)
+ C(house,g,0,2.84,0,.932,.092)
+ for(let j=0;j<12;j++){
+  const t=j*pi/6
+  C(house,navy,.862*Math.cos(t),3.046,.862*Math.sin(t),.024,.356)
  }
- for(const [x,y,z] of [[-1.492,3.538,.645],[.089,3.487,1.318],[.911,4.036,.724],[-.519,2.398,1.26]])bloom(tree,x,y,z,.159,white)
- const bird=G(tree,2.263,1.985,.247);bird.rotation.y=-.218
- for(const j of [-1,1]){
-  C(bird,brass,j*.148,.137,0,.035,.279)
-  A(bird,0x235281,j*.096,.549,-.479,.111,.096,.428).rotation.x=.422
+ band(house,navy,0,3.215,0,.862,.035)
+ C(house,navy,0,2.963,0,.589,.175)
+ C(house,0xffc23e,0,3.44,0,.476,.822)
+ for(let j=0;j<8;j++){
+  const t=j*pi/4+.144
+  C(house,navy,.478*Math.cos(t),3.441,.478*Math.sin(t),.033,.836)
  }
- A(bird,0x2978b9,0,.53,0,.425,.471,.46)
- A(bird,cake,0,.456,.227,.349,.366,.267)
- for(const j of [-1,1])A(bird,0x4baeda,j*.383,.569,-.073,.124,.27,.351).rotation.x=-.407
- const head=G(bird,0,1.028,.064);head.rotation.z=-.177
- A(head,0x429aca,0,0,0,.474,.435,.426)
- for(const j of [-1,1]){
-  A(head,ink,j*.193,.057,.374,.052,.068,.047)
-  A(head,white,j*.193+.016,.084,.419,.013)
-  A(head,petal,j*.291,-.041,.324,.063,.032,.031)
+ C(house,navy,0,3.893,0,.649,.127)
+ C(house,redCap,0,4.173,0,.11,.471,.747)
+ band(house,0xf97055,0,3.981,0,.694,.051)
+ A(house,brass,0,4.459,0,.134)
+ for(const s of [-1,1])for(let k=-1;k<=1;k++){
+  const beam=G(house,0,3.459,0);beam.rotation.y=artFrame.rot;beam.rotation.z=s*pi/2+k*.303
+  A(beam,0xffd554,0,1.313,0,.055,k?.399:.532,.064)
  }
- C(head,g,0,-.046,.476,.015,.239,.113).rotation.x=pi/2
- A(head,0x2879a9,-.056,.417,-.085,.084,.162,.078).rotation.z=.516
-
- // Willow bands cross the upright ribs of the fruit basket.
- const basket=G(lawn,.994,.146,1.151)
- lathe(basket,oak,0,0,0,[[0,0],[.664,0],[.914,.798],[.835,.803],[.58,.067],[0,.067]])
- for(let i=0;i<22;i++){
-  const rib=G(basket);rib.rotation.y=i*pi/11
-  C(rib,honey,0,.441,.767,.051,.792).rotation.x=.306
+ const boat=G(bay,1.684,.193,.642)
+ boat.rotation.y=.047
+ solid(boat,navy,[[-.907,.357],[.927,.357],[.646,-.053],[-.643,-.053]],0,0,-.275,.551,.042)
+ B(boat,redCap,0,.364,0,1.932,.101,.675,.037)
+ for(let i=-2;i<=2;i++)D(boat,brass,i*.244,.173,.297,.062,.043)
+ C(boat,wal,0,1.285,0,.038,1.816)
+ A(boat,brass,0,2.172,0,.058)
+ solid(boat,0xfff9ed,[[.066,.559],[.833,.559],[.066,2.009]],0,0,0,.049,.023)
+ solid(boat,0xec6351,[[-.083,.559],[-.788,.559],[-.083,1.718]],0,0,0,.047,.023)
+ solid(boat,0xeaa12f,[[.055,1.927],[.519,2.053],[.055,2.146]],0,0,0,.062,.005)
+ for(let j of [-1,1])A(boat,white,j*.777,-.081,.193,.407,.059,.218)
+ const beach=G(bay,-.45,.121,1.786)
+ A(beach,cake,0,0,0,1.53,.266,.745)
+ const star=G(beach,.41,.326,-.077);star.rotation.x=-1.166;star.rotation.z=-.316
+ polygon(star,0xec6f47,0,0,0,.552,5,.409)
+ for(let i=0;i<5;i++){
+  const spoke=G(star);spoke.rotation.z=i*2*pi/5
+  for(let j=0;j<3;j++)A(spoke,0xffb873,0,.12+j*.106,.034,.038-.006*j)
  }
- for(let j=0;j<8;j++)band(basket,j%2?0xb7783b:honey,0,.069+j*.103,0,.672+j*.032,.058)
- band(basket,cake,0,.843,0,.897,.048)
- for(let z of [-.053,.053]){
-  line(basket,0xb6763f,Array.from({length:15},(_,k)=>[.86*Math.cos(k*pi/14),.728+1.069*Math.sin(k*pi/14),z]),.058)
+ for(let j=-3;j<=3;j++){
+  const rib=G(beach,-.686,.251,.129)
+  rib.rotation.x=-.762;rib.rotation.z=j*.326
+  A(rib,j%2?0xe5997c:0xffd1b3,0,.219,0,.077,.204,.112)
  }
- for(let k=0;k<5;k++){
-  const t=k*pi*.4
-  harvest(basket,.532*Math.sin(t),.941+.04*Math.cos(t),.532*Math.cos(t),.319,.49*Math.sin(t))
+ for(let [x,z] of [[2.213,-.788],[1.051,1.954],[-1.91,1.692],[1.69,1.565],[.466,-2.445]]){
+  A(bay,white,x,.103,z,.257,.026,.054)
+  A(bay,0xa1ebdf,x-.132,.104,z+.133,.121,.029,.042)
  }
- harvest(basket,-.088,1.285,.059,.308,-.363)
- harvest(lawn,-.541,.475,1.733,.351,.247)
- shrub(lawn,-1.984,.407,.928,white)
- shrub(lawn,1.968,-.429,.744,white)
- for(const [x,y,z,r] of [[-2.201,1.335,.623,.462],[-1.593,.923,.992,.337],[2.161,1.232,-.169,.406]]){
-  C(lawn,fern,x,y*.511,z,.042,y)
-  A(lawn,fern,x-.136,y*.565,z,.232,.079,.076).rotation.z=-.398
-  const flower=bloom(lawn,x,y,z,r,0xffb31d,11)
-  flower.rotation.y=x*.119;flower.rotation.x=-.192
-  D(flower,wal,0,0,.041,r*.429,.116)
-  ring(flower,0xa75726,0,0,.105,r*.312,.019)
- }
- sparkle(2.389,4.232,.436,.266)
- sparkle(-2.874,4.339,.358,.184)
- sparkle(2.762,3.786,.11,.119,white)
+ cloud(-2.044,2.784,.337,.535);cloud(1.926,3.204,-.47,.64)
+ sparkle(-2.662,3.561,.321,.167)
+ sparkle(2.352,3.989,.293,.216)
+ sparkle(1.713,4.271,.222,.126,white)
 }

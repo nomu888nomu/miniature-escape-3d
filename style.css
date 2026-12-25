@@ -190,3 +190,23 @@ dialog:focus{outline:none}
  .stageCard:only-child h3{font-size:17px;margin:4px auto}
  .stageCard:only-child .actions{margin-top:6px}
 }
+
+dialog.album{width:min(95vw,620px);padding:12px 10px}
+.film{display:grid;align-items:center;justify-content:center;grid-template-columns:minmax(0,min(64dvh,485px));position:relative;gap:3px}
+.photo-nav{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px}
+.photo-nav .round:disabled{display:none}
+.film canvas,#reference canvas{position:static;display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;cursor:default;border-radius:14px;background:radial-gradient(ellipse,#fffbec,#c1dcd4)}
+.photo-caption{flex:1;font-size:14px;font-weight:600}
+.album .again,.album .play{padding-inline:14px;margin-inline:3px}
+#theatre.compare #scene{top:52%;height:48%}
+#reference{position:absolute;inset:0 0 49%;display:block;overflow:hidden}
+#reference canvas{position:absolute;inset:0;height:100%;width:100%;object-fit:contain;background:none}
+#reference .round{position:absolute;top:0;right:0}
+[data-mode=play] header{gap:5px}
+@media(max-width:370px),(max-height:490px){
+ [data-mode=play] header .round{width:39px;height:39px;min-height:39px;flex:0 0 39px}
+ [data-mode=play] header .title small{display:none}
+ [data-mode=play] .location{font-size:12px}
+ .film{grid-template-columns:minmax(0,min(54dvh,475px))}
+ .album .again,.album .play{font-size:13px;padding-inline:9px}
+}
