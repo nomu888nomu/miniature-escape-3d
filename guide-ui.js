@@ -22,19 +22,20 @@ function addLocation(parent,room,spot){
 }
 // Chatter is tied to the room or furnishing, never to the lock answer.
 const roomLines=[[],[
- '雪が降ると、外の音が遠くなるね。|The snow makes everything so quiet.',
- 'ずいぶん高いところまで来たね。|We’ve come quite a way up.'
+ 'お店じゅう、甘い香りがするね。|It smells sweet in here.',
+ 'ぽかぽかして、気持ちいいね。|It’s lovely and warm in here.'
 ]]
 const smallTalk=[{},{
- cuckoo:'小さなおうちみたいな時計ね。|The clock looks like a tiny house.',
- window:'ここだけ、ほんのり暖かいね。|This spot feels nice and warm.',
- carillon:'小さな舞台、よくできてるね。|What a lovely little stage.',
- stool:'ここでひと休みしたくなるなあ。|I could sit here for a while.',
- bench:'職人さんの仕事場だね。|A clockmaker’s workbench.',
- globe:'どこまで旅をしてみたい？|How far would you like to travel?',
- tower:'見上げると首が痛くなりそう。|You have to look way up!',
- scope:'今夜は空が澄んでるね。|The sky is so clear tonight.',
- chart:'月明かりって優しい色だね。|Moonlight is so soft.'
+ stall:'お土産にひと瓶ほしいな。|I’d love a jar to take home.',
+ seat:'ここでひと休みしようか。|Shall we take a break?',
+ dresser:'窓辺で日記を書きたくなるね。|What a nice spot to write in a diary.',
+ hutch:'小さな森を眺めているみたい。|It looks like a tiny forest.',
+ table:'ここでおやつにしようか。|How about a picnic here?',
+ vine:'陽当たりがいい場所だね。|It gets plenty of sun.',
+ press:'しっかりした搾り機だね。|That’s a sturdy press.',
+ window:'外の風が気持ちよさそう。|I bet there’s a lovely breeze outside.',
+ basket:'手編みのかごだね。|It’s a handwoven basket.',
+ fountain:'ここはひんやりするね。|It feels cool here.'
 }]
 function neutralLine(){
  if(zoom)return locks[zoom]?'慌てずにいこう。|Take your time.':'ここからだと、よく見えるね。|We have a good view from here.'
@@ -150,13 +151,13 @@ function inspect(k,received=false){
 
 // Directions only appear after an explicit hint request. Keep them out of ambient speech.
 const lockTips={1:{
- colorLock:'工房の舞台の衣装を見比べよう。|Look at the costumes on the little stage.',
- gridLock:'ガラス絵を裏返して、家の明かりを見よう。|Turn the glass slide over and look at the house lights.',
- heightLock:'工房の窓辺で、ろうそくの長さを見比べてみて。|Compare the lengths of the candles in the workshop.',
- lightLock:'工房のろうそくは全部に火がついていたかな。|Look again at which candles are burning.',
- sizeLock:'望遠鏡で見えた惑星の大きさに注目して。|Compare the size of the planets through the telescope.',
- starLock:'望遠鏡で見えた星を、惑星ごとに数えてみて。|Count the stars over each planet.',
- moonLock:'天文室の投影台に映った月を見てみよう。|Look at the moons on the projection panel.'
+ westLock:'花の引き出しだね。ベンチの飾りをよく見てみよう。|For the blossom drawer, look closely at the bench trim.',
+ eastLock:'太陽の引き出しも同じ装置で開くよ。窓辺の机の横を調べてみて。|The sun drawer uses the same panel. Check the side of the window desk.',
+ tintLock:'種の袋の裏に小さな葉が並んでいたよ。|Inspect the leaves on the back of the seed packet.',
+ countLock:'屋台のジャムの色ごとに、白い花を数えてみて。|Count the white flowers on each color of jam.',
+ heightLock:'売店の屋台の赤いひさしを見上げてみよう。|Compare the red stripes on the shop awning.',
+ birdLock:'カーテンの向こうの鳥は、どっちを向いているかな。|Which way do the birds outside the window face?',
+ fruitLock:'緑の印は、実がなっている枝の高さと関係がありそう。|Match the green marks to the heights of the branches.'
 }}
 function gentleHint(r){
  if(r.tip)return r.tip

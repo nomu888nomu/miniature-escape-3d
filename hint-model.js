@@ -51,7 +51,7 @@ function hintPicture(r,solution=false){
    stand.rotation.x=Math.max(.16,Math.min(.68,spot.tilt))
   }else if(kind==='pad'){
    model.rotation.set(0,0,0)
-   locks[r.id].list.forEach((button,i)=>{
+   locks[r.panel].list.forEach((button,i)=>{
     const copy=model.getObjectByName(button.name)
     copy.children.forEach((symbol,k)=>symbol.visible=k===Number(r.answer[i]))
    })
@@ -127,7 +127,7 @@ function hintPicture(r,solution=false){
    ctx.beginPath();ctx.moveTo(404,206);ctx.lineTo(444,206);ctx.moveTo(424,186);ctx.lineTo(424,226)
    ctx.strokeStyle='#fff9e8';ctx.lineCap='round';ctx.lineWidth=11;ctx.stroke()
   }else if(solution&&r.type==='lock'){
-   place(locks[r.id].p,424,704,338,'pad')
+   place(locks[r.panel].p,424,704,338,'pad')
   }else{
    const item=solution&&(r.type==='pick'?r.id:r.tool)
    const target=solution&&(r.open&&!temp[r.open]?r.open:r.target||doors[r.at]?.lock.name||r.node?.name)

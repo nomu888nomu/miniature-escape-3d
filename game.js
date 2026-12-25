@@ -135,11 +135,14 @@ async function combine(){
  if(wiping||r.assembly)[preview,other]=r.pair
  const a=tools[preview],add=tools[other].clone()
  add.visible=true;add.scale.setScalar(mount?.scale??.54)
- add.rotation.y=mount?(rear?pi:0):.24
+ add.rotation.y=rear?pi:0
  spin=rear?pi:0;a.add(add)
  if(wiping){
   for(const dx of [-.29,.024,.317]){
-   add.position.set(dx,.09-dx*.38,.243);add.rotation.z=dx;renderTool();await wait(156)}
+   add.position.set(dx,.09-dx*.38,.132);add.rotation.z=dx;renderTool();await wait(156)}
+ }else if(r.assembly==='seal'){
+  add.scale.setScalar(1);add.rotation.y=0
+  for(const y of [.489,.273]){add.position.set(0,y,0);renderTool();await wait(170)}
  }else if(r.assembly){
   const rod=r.assembly==='rod'
   if(rod){a.scale.setScalar(.752);a.position.y=.147}
@@ -188,17 +191,20 @@ async function achieve(r,target){
  if(r.type==='lock'){
   sync();note(830,.27);await wait(500);look(view);await wait(159)}
  if(r.drawer)temp[r.drawer]=true
- elfLine=r.type==='lock'?'開いたね！|It opened!':'うまくいったね。|That worked.'
+ elfLine=r.comment||(r.type==='lock'?'開いたね！|It opened!':'うまくいったね。|That worked.')
  if(r.type==='pick'){busy=false;gain(r.id);return}
  sync()
  if(r.type==='lock'||r.drawer){note(987,.212);await wait(115)}
  busy=false}
 function press(index){
- let l=locks[zoom],r=steps.find(s=>s.id===zoom);if(index==null||!l||!r||f[r.id])return
+ let l=locks[zoom];if(busy||index==null||!l||!l.list[index])return
  let arr=f.$codes[zoom],count=l.list[index].children.length
  arr[index]=(arr[index]+1)%count
  note(l.kind==='note'?[294,349,440,523][arr[index]]:451+arr[index]*43,l.kind==='note'?.35:.084)
- if(arr.join('')===r.answer)return achieve(r)
+ // The tumblers belong to the panel. Each answer unlocks just one drawer, once.
+ const code=arr.join('')
+ const match=l.routes.find(route=>!f[route.id]&&ready(route)&&code===route.answer)
+ if(match)return achieve(match)
  sync()}
 
 function rayPick(x,y){
@@ -209,7 +215,7 @@ function rayPick(x,y){
    if(!q.visible){ok=false;break}
    if(q.name)hit.ids.push(q.name)
    if(S[q.name]?.p===q)hit.at=q.name
-   for(let k of ['pad','pick','clue','index','flip'])hit[k]??=q.userData[k]}
+   for(let k of ['pad','pick','clue','index','flip','focus'])hit[k]??=q.userData[k]}
   if(ok&&hit.at)return hit
  }
  return null}
@@ -222,7 +228,9 @@ function hit(h){
   if(d&&f[d.step.id])return pass(d.step)
   note(462,.064);return look(at)}
  if(at!==view)return
- if(zoom)return pad===zoom?press(index):undefined
+ if(locks[zoom])return pad===zoom?press(index):undefined
+ if(!zoom&&h.focus)return look(view,h.focus)
+ if(zoom&&(!details[zoom]?.interactive||h.focus!==zoom))return
  if(pick){let r=steps.find(x=>x.id===pick);if(r&&!f[pick]&&ready(r))return achieve(r)}
  // The front, handle and lining belong to the same open container.
  if(flip&&temp[flip]){
@@ -230,9 +238,9 @@ function hit(h){
   if(inside)return achieve(inside)
  }
  if(pad){
-  let l=steps.find(x=>x.id===pad)
-  if(!l||f[pad])return
-  if(!ready(l))return deny()
+  const l=locks[pad]
+  if(!l)return
+  if(!l.routes.some(route=>f[route.id]||ready(route)))return deny()
   note(629,.07);return look(at,pad)}
  if(d){
   let r=d.step
@@ -248,7 +256,7 @@ function hit(h){
  if(reason){speak(reason);return deny()}
  if(flip&&(!motions[flip].requires||f[motions[flip].requires])){
   temp[flip]=!temp[flip];note(temp[flip]?456:361,.079);sync();return}
- if(detailId)return look(at,detailId)
+ if(detailId&&!zoom)return look(at,detailId)
  r=active.find(r=>!r.target&&sel&&r.tool===sel)||active.find(r=>!r.target&&!r.tool)
  if(r)return achieve(r,{getWorldPosition:v=>S[at].p.localToWorld(v.set(0,S[at].y,0))})
  if(direct.length||flip||sel){if(sel)speak('ここには合わないみたい。|It doesn’t seem to fit here.');deny()}}
@@ -267,15 +275,15 @@ function touchTarget(x,y){
  const {width:w,height:h}=cv.getBoundingClientRect()
  const point=(a,b)=>rayPick(2*(x+a)/w-1,1-2*(y+b)/h)
  const h0=point(0,0)
- if(zoom||!view)return h0
+ if(!view||zoom&&!details[zoom]?.interactive)return h0
  // Never promote a nearby control over another physical touch target.
  const precise=h=>h&&(h.pick||h.clue||h.flip||h.pad||h.ids.includes(doors[view]?.lock.name)||
   steps.some(r=>r.target&&h.ids.includes(r.target)))
  if(precise(h0))return h0
- if(!h0||h0.at===view&&h0.ids.length===1){
+ if(!zoom&&(!h0||h0.at===view&&h0.ids.length===1)){
   let best=Infinity,near
   for(const r of steps){
-   if(r.type!=='lock'||r.at!==view||f[r.id]||!ready(r))continue
+   if(r.type!=='lock'||r.at!==view||r.panel!==r.id)continue
    const p=locks[r.id].p,v=p.getWorldPosition(new T.Vector3()).project(cam)
    const dx=x-(1+v.x)*w/2,dy=y-(1-v.y)*h/2
    const worldToPx=w/(cam.right-cam.left)
@@ -287,7 +295,7 @@ function touchTarget(x,y){
  }
  for(const dist of [5,10,14])for(let j=0;j<8;j++){
   const q=point(dist*Math.cos(j*pi/4),dist*Math.sin(j*pi/4))
-  if(q?.at===view&&!q.pad&&precise(q))return q
+  if(q?.at===view&&!q.pad&&(!zoom||q.focus===zoom)&&precise(q))return q
  }
  return h0
 }

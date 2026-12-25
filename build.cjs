@@ -2,7 +2,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const read = (name, encoding = 'utf8') => fs.readFileSync(path.join(__dirname, name), encoding)
-const thumbnail = 'data:image/webp;base64,' + read('clock-tower.webp','base64')
+const thumbnail = 'data:image/webp;base64,' + read('orchard.webp','base64')
 const output = path.resolve(process.argv[2] || 'little-rooms.html')
 if (output === path.resolve(__dirname,'index.html')) throw Error('Please choose a different output path')
 const html = read('index.html')
@@ -15,7 +15,7 @@ const html = read('index.html')
       code = code.replace(/^const elfFrames = .*$/m, () => 'const elfFrames = '+JSON.stringify(frames))
     }
     if (name === 'ui.js') {
-      code = code.replace("function thumbSrc(k){return 'clock-tower.webp'}",
+      code = code.replace("function thumbSrc(k){return 'orchard.webp'}",
         () => 'function thumbSrc(k){return '+JSON.stringify(thumbnail)+'}')
     }
     return '<script>\n'+code.replace(/<\/script/gi,'<\\/script')+'\n</script>'

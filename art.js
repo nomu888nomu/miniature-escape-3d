@@ -90,38 +90,80 @@ function buildArt(k){
   return}
 
 
- artFrame={span:8.19,tilt:.25,y:2.26,rot:.253,ratio:.88}
- plinth(3.079,deep)
- const q=G(a,0,.117,-.35),midnight=0x263e65
- B(q,wal,0,1.536,0,2.413,3.095,1.243,.12)
- B(q,midnight,0,1.65,.088,2.215,3.245,1.223,.19)
- for(let s of [-1,1]){
-  C(q,brass,s*.921,1.635,.711,.074,2.971)
-  A(q,g,s*.921,2.733,.711,.154)
-  let tree=G(q,2*s,0,s*.421)
-  C(tree,wal,0,.447,0,.185,.914)
-  for(let i=0;i<3;i++){
-   C(tree,pine,0,.847+.421*i,0,.183,.959,.817-i*.12)
-   C(tree,white,0,1.058+.421*i,0,.064,.77,.691-i*.122)}
-  polygon(tree,g,0,2.369,0,.232,5)
+ artFrame={span:7.831,tilt:.237,y:2.217,rot:.176,ratio:.895}
+ plinth(3.131,deep)
+ const lawn=G(a,0,.11,0),fern=0x286345,honey=0xe4a458
+ A(lawn,0x92b84d,0,0,-.025,2.851,.177,2.818)
+
+ function harvest(p,x,y,z,r,turn=0){
+  const fruit=G(p,x,y,z);fruit.scale.setScalar(r);fruit.rotation.z=turn
+  for(const s of [-1,1])A(fruit,0xd92632,.282*s,.024,0,.698,.925,.876).rotation.z=-s*.173
+  A(fruit,0xffae83,-.411,.465,.747,.146,.194,.055).rotation.z=-.497
+  line(fruit,wal,[[0,.713,.002],[-.07,1.068,0],[.073,1.403,-.011]],.088)
+  A(fruit,0x448640,.403,1.198,.046,.497,.204,.098).rotation.z=.373
  }
- for(const y of [.153,2.113])B(q,brass,0,y,0,2.657,.19,1.722,.071)
- const face=G(q,0,3.21,.421)
- D(face,midnight,0,0,0,1.524,1.17);ring(face,brass,0,0,.583,1.421,.108)
- D(face,cake,0,0,.574,1.32,.111)
- for(let i=0;i<12;i++){
-  let arm=G(face);arm.rotation.z=i*pi/6
-  B(arm,midnight,0,1.124,.648,.078,.203,.06,.026)
+ // A small apple tree with a low branch where the bluebird can perch.
+ const tree=G(lawn,-.755,.094,-.657)
+ lathe(tree,0x91502e,0,0,0,[[0,0],[.531,0],[.326,.333],[.271,.719],[.225,1.351],[.206,2.976]])
+ for(const s of [-1,1]){
+  line(tree,0x91502e,[[0,.912,0],[.187*s,1.423,.028],[s*.839,2.076,.078],[s*1.151,2.811,.034]],.158)
+  line(tree,0x91502e,[[0,.372,0],[.313*s,.219,.216],[.681*s,.046,.457]],.114)
  }
- for(let [t,h] of [[.962,.628],[-1.073,.966]]){
-  const arm=G(face);arm.rotation.z=t
-  B(arm,deep,0,h*.48,.728,.093,h,.098,.039)
+ line(tree,wal,[[.452,1.844,.021],[1.303,1.656,.153],[2.27,1.864,.119],[2.792,2.201,.069]],.109)
+ for(const [x,y,z,r,c] of [[-.916,2.763,.041,1.078,0x52904d],[1.036,2.909,-.244,1.246,0x488146],[.036,3.897,-.146,1.218,0x84b24f],[-.94,3.673,.122,.796,0x73a947],[.326,3.138,.341,1.188,0x669e47],[-.237,2.601,.672,.774,0x5b984a]]){
+  A(tree,c,x,y,z,r,r*.893,r*.834)
  }
- D(face,g,0,0,.768,.144,.161)
- C(q,g,0,1.484,.791,.049,1.269)
- D(q,brass,0,.828,.79,.425,.155)
- polygon(q,midnight,0,.828,.902,.315,5)
- goldenKey(q,1.081,.574,2.209,1.226,-.936)
- cloud(-1.876,3.349,.114,.749);cloud(1.981,3.142,.184,.714)
- sparkle(-1.852,4.394,.35,.28);sparkle(1.956,4.363,.347,.384)
+ for(const [x,y,z] of [[-1.46,2.71,.78],[-.686,3.683,.846],[.116,2.444,1.282],[.751,3.258,1.258],[.12,4.262,.711],[1.571,3.596,.446],[-.886,3.049,1.105]]){
+  harvest(tree,x,y,z,.302,x*.269)
+ }
+ for(const [x,y,z] of [[-1.492,3.538,.645],[.089,3.487,1.318],[.911,4.036,.724],[-.519,2.398,1.26]])bloom(tree,x,y,z,.159,white)
+ const bird=G(tree,2.263,1.985,.247);bird.rotation.y=-.218
+ for(const j of [-1,1]){
+  C(bird,brass,j*.148,.137,0,.035,.279)
+  A(bird,0x235281,j*.096,.549,-.479,.111,.096,.428).rotation.x=.422
+ }
+ A(bird,0x2978b9,0,.53,0,.425,.471,.46)
+ A(bird,cake,0,.456,.227,.349,.366,.267)
+ for(const j of [-1,1])A(bird,0x4baeda,j*.383,.569,-.073,.124,.27,.351).rotation.x=-.407
+ const head=G(bird,0,1.028,.064);head.rotation.z=-.177
+ A(head,0x429aca,0,0,0,.474,.435,.426)
+ for(const j of [-1,1]){
+  A(head,ink,j*.193,.057,.374,.052,.068,.047)
+  A(head,white,j*.193+.016,.084,.419,.013)
+  A(head,petal,j*.291,-.041,.324,.063,.032,.031)
+ }
+ C(head,g,0,-.046,.476,.015,.239,.113).rotation.x=pi/2
+ A(head,0x2879a9,-.056,.417,-.085,.084,.162,.078).rotation.z=.516
+
+ // Willow bands cross the upright ribs of the fruit basket.
+ const basket=G(lawn,.994,.146,1.151)
+ lathe(basket,oak,0,0,0,[[0,0],[.664,0],[.914,.798],[.835,.803],[.58,.067],[0,.067]])
+ for(let i=0;i<22;i++){
+  const rib=G(basket);rib.rotation.y=i*pi/11
+  C(rib,honey,0,.441,.767,.051,.792).rotation.x=.306
+ }
+ for(let j=0;j<8;j++)band(basket,j%2?0xb7783b:honey,0,.069+j*.103,0,.672+j*.032,.058)
+ band(basket,cake,0,.843,0,.897,.048)
+ for(let z of [-.053,.053]){
+  line(basket,0xb6763f,Array.from({length:15},(_,k)=>[.86*Math.cos(k*pi/14),.728+1.069*Math.sin(k*pi/14),z]),.058)
+ }
+ for(let k=0;k<5;k++){
+  const t=k*pi*.4
+  harvest(basket,.532*Math.sin(t),.941+.04*Math.cos(t),.532*Math.cos(t),.319,.49*Math.sin(t))
+ }
+ harvest(basket,-.088,1.285,.059,.308,-.363)
+ harvest(lawn,-.541,.475,1.733,.351,.247)
+ shrub(lawn,-1.984,.407,.928,white)
+ shrub(lawn,1.968,-.429,.744,white)
+ for(const [x,y,z,r] of [[-2.201,1.335,.623,.462],[-1.593,.923,.992,.337],[2.161,1.232,-.169,.406]]){
+  C(lawn,fern,x,y*.511,z,.042,y)
+  A(lawn,fern,x-.136,y*.565,z,.232,.079,.076).rotation.z=-.398
+  const flower=bloom(lawn,x,y,z,r,0xffb31d,11)
+  flower.rotation.y=x*.119;flower.rotation.x=-.192
+  D(flower,wal,0,0,.041,r*.429,.116)
+  ring(flower,0xa75726,0,0,.105,r*.312,.019)
+ }
+ sparkle(2.389,4.232,.436,.266)
+ sparkle(-2.874,4.339,.358,.184)
+ sparkle(2.762,3.786,.11,.119,white)
 }

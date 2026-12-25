@@ -163,13 +163,15 @@ function door(i,id,x,left,color){
  const crown=G(leaf,0,2.89,.182)
  D(crown,0x1e5961,0,0,0,.677,.078);ring(crown,brass,0,0,.064,.645,.044)
  if(!i){
-  D(crown,linen,0,0,.083,.495,.061)
-  for(let j=0;j<12;j++){const t=G(crown);t.rotation.z=pi*j/6;B(t,wal,0,.413,.125,.025,.074,.03)}
-  for(const j of [-1,1]){const t=G(crown);t.rotation.z=j*1.03;B(t,wal,0,.153,.142,.048,.305,.036)}
-  D(crown,g,0,0,.169,.058,.034)
- }else{
-  polygon(crown,brass,0,0,.081,.525,8,.456);D(crown,ink,0,0,.149,.211,.035);D(crown,lemon,0,0,.17,.142,.038)
- }
+  D(crown,cream,0,0,.083,.523,.061)
+  orchardSymbol(crown,0,0,0,.137,.462,0xbd3f36)
+  }else{
+   for(let j=0;j<12;j++){
+    const petal=G(crown);petal.rotation.z=j*pi/6
+    A(petal,lemon,0,.373,.103,.079,.193,.037)
+   }
+   D(crown,wal,0,0,.124,.214,.064)
+  }
  for(let j=-2;j<=2;j++)B(leaf,linen,j*.293,1,.162,.018,1.316,.03)
  let lock=part(leaf,id+'Lock',.72,1.928,.211)
  B(lock,g,0,0,0,.314,.622,.083,.039);A(lock,wal,0,.14,.094,.117)
@@ -279,8 +281,17 @@ function step(id,at,type,hint,opt={}){
  show(a,()=>!f[id]&&ready(r))}
  if(type==='lock'){
  const {kind,answer,pad}=r
- keypad(at,id,...pad,kind,String(answer),kind==='grid'?1.54:2.14,kind==='grid'?1.54:.671,r)
- r.answer=String(answer);r.node=locks[id].p}
+  r.panel??=id
+  if(r.panel===id){
+   keypad(at,id,...pad,kind,String(answer),kind==='grid'?1.54:2.14,kind==='grid'?1.54:.671,r)
+   locks[id].routes=[]
+   if(r.board)r.board.userData.pad=id
+  }
+  const shared=locks[r.panel]
+  if(!shared||shared.kind!==kind||shared.list.length!==answer.length||
+     shared.routes.some(q=>q.answer===answer||q.at!==at))throw Error('Invalid shared panel '+id)
+  shared.routes.push(r)
+  r.answer=String(answer);r.node=shared.p}
  if(type==='go'){let d=doors[at];if(d){d.step=r;d.hole.visible=!!r.tool&&r.fx==='key'
  S[at].name=d.i===rooms.length-1?'出口の扉|Exit door':'奥の扉|Next door'}}
  return r}

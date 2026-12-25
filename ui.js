@@ -1,6 +1,6 @@
 'use strict'
-const storageKey='littleRooms.clockTower.v1', dialog=$('dialog')
-const titles=['小さな部屋の脱出コレクション|Little Rooms','星あかりの時計塔|Starlit Clock Tower']
+const storageKey='littleRooms.orchard.v1', dialog=$('dialog')
+const titles=['小さな部屋の脱出コレクション|Little Rooms','こもれび果樹園|Sunlit Orchard']
 const palettes=['#c0e0da','#c4dcd7']
 let mode='home',ledger={lang:0,bgm:2,sfx:3,saves:{},won:{}},canSave=true
 try{
@@ -8,7 +8,7 @@ try{
  if(current)Object.assign(ledger,JSON.parse(current))
  else{
   // The new stage 01 has its own progress. Keep only the previous preferences.
-  const prior=JSON.parse(localStorage.getItem('littleRooms.airmail.v1')||localStorage.getItem('littleRooms.v1')||'{}')
+  const prior=JSON.parse(localStorage.getItem('littleRooms.clockTower.v1')||localStorage.getItem('littleRooms.v1')||'{}')
   for(const key of ['lang','bgm','sfx'])if(Number.isInteger(prior[key]))ledger[key]=prior[key]
  }
 }catch{canSave=false}
@@ -54,7 +54,7 @@ function home(){
 function language(){
  ledger.lang=ledger.lang?0:1;persist()
  if(mode==='home')home();else if(mode==='list')list();else{document.documentElement.lang=ledger.lang?'en':'ja';document.title=tr(titles[0]);sync()}}
-function thumbSrc(k){return 'clock-tower.webp'}
+function thumbSrc(k){return 'orchard.webp'}
 function list(){
  if(mode==='play')save()
  resetScene();stage=0;screenMode('list');music(0)
@@ -100,7 +100,7 @@ function settings(){
  if(mode==='play')btn(dialog,'again','最初から|Restart',()=>restartConfirm(stage))
  action('戻る|Back')}
 function tutorial(){
- popup('遊び方|How to play','家具をタップして近づき、装置や手掛かりをもう一度タップして正面から調べます。<br><br>道具は持ち物欄で選び、使う場所をタップ。選んだ道具をもう一度押すと、裏面も見られます。拡大画面の「戻る」で選択を解除できます。持ち物が増えたら両端のボタンでページを切り替えます。合成は、下で別の道具を選んで大きな模型をタップ。取り付ける場所があるときは、先にその面を見せてね。<br><br>「戻る」で前の視点や部屋へ。長押しすると最初の部屋へ戻ります。進行はこのブラウザに自動保存されます。|Tap furniture to move closer. Tap a control or clue again for a straight-on view.<br><br>Select an item, then tap where it belongs. Tap the selected item again to inspect and flip it. Back from inspection clears your selection. Use the arrows at either end to change pages. To combine items, select a second item below and tap the large model. For fitted parts, expose the correct side of the main item first.<br><br>Tap Back to return one step, or hold it to return to the first room. Progress saves automatically in this browser.')
+ popup('遊び方|How to play','家具をタップして近づき、装置や手掛かりをもう一度タップして正面から調べます。装置は取り付け板のどこを押しても近づけます。一度開けた後もボタンを動かせます。<br><br>道具は持ち物欄で選び、使う場所をタップ。選んだ道具をもう一度押すと、裏面も見られます。拡大画面の「戻る」で選択を解除できます。持ち物が増えたら両端のボタンでページを切り替えます。合成は、下で別の道具を選んで大きな模型をタップ。取り付ける場所があるときは、先にその面を見せてね。<br><br>「戻る」で前の視点や部屋へ。長押しすると最初の部屋へ戻ります。進行はこのブラウザに自動保存されます。|Tap furniture to move closer. Tap a control or clue again for a straight-on view. Tap anywhere on the mounting board. Buttons still work after unlocking.<br><br>Select an item, then tap where it belongs. Tap the selected item again to inspect and flip it. Back from inspection clears your selection. Use the arrows at either end to change pages. To combine items, select a second item below and tap the large model. For fitted parts, expose the correct side of the main item first.<br><br>Tap Back to return one step, or hold it to return to the first room. Progress saves automatically in this browser.')
  action('戻る|Back')}
 const inspection=$('#item-view')
 function releaseItem(){
